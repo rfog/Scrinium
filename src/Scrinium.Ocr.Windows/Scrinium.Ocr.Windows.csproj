@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The OCR of Windows (Windows.Media.Ocr, Windows.Data.Pdf) for the programs with a window. The server takes only WindowsPdf.cs, as a link: this
+       project needs the Windows Desktop runtime (System.Drawing), which a server may not have. -->
+  <Import Project="..\Scrinium.Ocr.App\AppName.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Scrinium.Ocr</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scrinium.Ocr\Scrinium.Ocr.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OcrAppName)" />
+    <InternalsVisibleTo Include="Scrinium" />
+  </ItemGroup>
+</Project>

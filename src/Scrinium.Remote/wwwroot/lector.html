@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b7a8f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Lector · Scrinium</title>
+<link rel="manifest" href="/lector.webmanifest">
+<link rel="icon" href="/lector-icon-192.png">
+<link rel="apple-touch-icon" href="/lector-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Lector">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/lector.css">
+</head>
+<!--
+  Three panes: the places (Sin leer, Favoritos, the folders, Ajustes), the list of articles, and the article with its bar. A computer shows them side by side, a phone one
+  at a time («data-pane» on the body says which one), a tablet upright the places and the list together and the article alone, and a tablet on its side the three, until
+  a place is chosen: then the places step aside for the list and the article («placesHidden»), and «Lugares» brings them back.
+-->
+<body data-pane="article">
+<aside id="side" aria-label="Lugares">
+  <header class="paneHead">
+    <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Scrinium</a>
+  </header>
+  <nav id="places">
+    <h1 class="paneTitle">Lector</h1>
+    <form id="findForm" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+      <input id="find" type="search" maxlength="200" placeholder="Buscar artículos" aria-label="Buscar en todos los artículos" autocomplete="off" enterkeyhint="search" title="Buscar (/)">
+    </form>
+    <div class="group">
+      <button type="button" class="place" id="placeUnread"><i class="ico unread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 6h13L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/></svg></i><span>Sin leer</span><b id="unreadCount" class="total"></b></button>
+      <button type="button" class="place" id="placeFavorites"><i class="ico fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></i><span>Favoritos</span><b id="favoriteCount"></b></button>
+      <a class="place" href="/podcasts"><i class="ico pod"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></i><span>Podcasts</span></a>
+    </div>
+    <h3 class="sub">Carpetas</h3>
+    <div id="folders" class="group"></div>
+    <div class="tools">
+      <button type="button" class="place" id="placeWork"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 6.2l2.1 2.1M17.7 15.7l2.1 2.1M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg><span>Trabajos</span><b id="workCount"></b></button>
+      <button type="button" class="place" id="placeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Ajustes y estado</span><b id="failingCount" class="warn"></b></button>
+    </div>
+  </nav>
+</aside>
+
+<section id="list" aria-label="Artículos">
+  <header class="paneHead listHead">
+    <div class="headRow">
+      <button type="button" id="toPlaces" class="back phoneOnly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lugares</button>
+      <label id="unreadOnlyBox" class="pill" hidden>Solo sin leer <input id="unreadOnly" type="checkbox" class="switch" checked></label>
+      <button type="button" id="markAll" class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l5 5L17 7"/><path d="M12 16l1 1L22 8"/></svg>Marcar leídos</button>
+    </div>
+    <h2 id="listTitle">Sin leer</h2>
+    <span id="listCount" class="muted"></span>
+  </header>
+  <p id="listMsg" class="hint" aria-live="polite"></p>
+  <ul id="items"></ul>
+  <button type="button" id="more" hidden>Ver más</button>
+</section>
+
+<main id="reader" aria-label="Artículo">
+  <header class="paneHead">
+    <button type="button" id="toList" class="back phoneOnly" aria-label="Volver a la lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lista</button>
+    <span id="articleFeed"></span>
+    <span id="position" class="muted"></span>
+  </header>
+  <p id="jobMsg" class="hint" aria-live="polite"></p>
+  <div id="player" hidden></div>
+  <div id="summaryBox" hidden>
+    <button type="button" id="summaryClose" class="link">Cerrar el resumen</button>
+    <iframe id="summaryFrame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Resumen"></iframe>
+  </div>
+  <iframe id="frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Artículo"></iframe>
+  <p id="empty" hidden></p>
+
+  <nav id="bar" aria-label="Acciones del artículo">
+    <button type="button" id="prev" title="Anterior (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Anterior</span></button>
+    <button type="button" id="favorite" title="Favorito (F)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><span>Favorito</span></button>
+    <button type="button" id="pdf" title="PDF al Inbox, tal como lo ves (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg><span>PDF</span></button>
+    <button type="button" id="summarize" title="Resumir al Inbox (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h8"/></svg><span>Resumen</span></button>
+    <button type="button" id="translate" title="Traducir al español (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M8.5 4v2c0 4-2 7-4.5 8.5M6 10c1 2 3 3.500 5 4M12 20l4-9 4 9M13.500 17h5"/></svg><span>Traducir</span></button>
+    <details id="menu">
+      <summary title="Más"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/></svg><span>Más</span></summary>
+      <div id="menuBox">
+        <label>Estilo <select id="css"></select></label>
+        <button type="button" id="feedStyle" hidden></button>
+        <button type="button" id="full" title="W">Bajar el artículo completo</button>
+        <button type="button" id="feedFull" hidden></button>
+        <button type="button" id="saveHtml" title="H">Guardar en el Inbox como HTML</button>
+        <button type="button" id="readAloud" title="L">Leer en voz alta</button>
+        <button type="button" id="listen" hidden>Escuchar como podcast</button>
+        <a id="open" class="button" target="_blank" rel="noopener noreferrer" title="O">Abrir el original</a>
+        <button type="button" id="toggleRead" title="M">Marcar como no leído</button>
+      </div>
+    </details>
+    <button type="button" id="next" class="primary" title="Siguiente: marca este como leído (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Siguiente</span></button>
+  </nav>
+</main>
+
+<section id="settings" aria-label="Ajustes" hidden>
+  <header class="paneHead">
+    <button type="button" id="settingsBack" class="back" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver</button>
+    <strong>Ajustes y estado</strong>
+  </header>
+  <div id="settingsBody">
+    <div id="workBox">
+      <h3 class="sub">Trabajos</h3>
+      <p id="workNote" class="hint"></p>
+      <button type="button" id="workClear" class="link" hidden>Quitar todos</button>
+      <ul id="workList" class="plain"></ul>
+    </div>
+
+    <h3 class="sub">Actualización</h3>
+    <p id="status" class="hint"></p>
+    <form id="hoursForm" class="row">
+      <label>Leer los feeds cada <input id="hours" type="number" min="1" max="168" required> horas</label>
+      <button type="submit">Guardar</button>
+      <button type="button" id="refreshNow">Actualizar ahora</button>
+    </form>
+    <p id="settingsMsg" class="hint" aria-live="polite"></p>
+
+    <h3 class="sub">PDF</h3>
+    <div class="row">
+      <label>Formato de página <select id="pdfProfile"></select></label>
+    </div>
+
+    <h3 class="sub">Limpieza</h3>
+    <p class="hint">Borra los artículos ya leídos publicados hace más de esos meses. Los favoritos y lo que está sin leer no se borran nunca. Con un número guardado se hace solo una vez al día; 0 es no borrar nada por sí solo.</p>
+    <form id="keepForm" class="row">
+      <label>Conservar los leídos <input id="keepMonths" type="number" min="0" max="120" required> meses</label>
+      <button type="submit">Guardar</button>
+      <button type="button" id="cleanNow" class="danger">Borrar ahora</button>
+    </form>
+    <p id="keepInfo" class="hint" aria-live="polite"></p>
+
+    <h3 class="sub">OPML</h3>
+    <p class="hint">Al importar se añaden los feeds que falten; de cada uno, solo lo de los últimos 7 días entra como sin leer. Lo exportado incluye las direcciones privadas de tus suscripciones: guárdalo con cuidado.</p>
+    <div class="row">
+      <label class="button">Importar OPML…<input id="opmlFile" type="file" accept=".opml,.xml,text/xml,application/xml" class="fileInput"></label>
+      <a class="button" href="/api/v1/reader/export" download>Exportar OPML</a>
+    </div>
+
+    <h3 class="sub">Añadir un feed</h3>
+    <form id="addForm" class="stack">
+      <input id="addUrl" type="url" required placeholder="https://ejemplo.com/feed/" aria-label="Dirección del feed">
+      <div class="row">
+        <input id="addFolder" list="folderNames" placeholder="Carpeta (opcional)" aria-label="Carpeta">
+        <button type="submit" class="primary">Añadir</button>
+      </div>
+    </form>
+
+    <div id="problemsBox" hidden>
+      <h3 class="sub">Feeds con problemas</h3>
+      <ul id="problems" class="plain"></ul>
+    </div>
+
+    <h3 class="sub">Carpetas y feeds</h3>
+    <input id="feedSearch" type="search" placeholder="Buscar un feed por su título" aria-label="Buscar un feed por su título" autocomplete="off">
+    <p id="feedSearchNone" class="hint" hidden>Ningún feed tiene ese título.</p>
+    <div id="organize"></div>
+
+    <h3 class="sub">Pantalla</h3>
+    <p id="screenInfo" class="hint"></p>
+  </div>
+</section>
+
+<datalist id="folderNames"></datalist>
+
+<dialog id="feedDialog">
+  <form id="feedForm" class="stack">
+    <h3>Feed</h3>
+    <label>Nombre <input id="feedName" required></label>
+    <label>Carpeta <input id="feedFolder" list="folderNames" placeholder="Sin carpeta"></label>
+    <label>Estilo de sus artículos <select id="feedCss"></select></label>
+    <label class="check"><input id="feedAlways" type="checkbox"> Bajar siempre el artículo completo</label>
+    <label class="check"><input id="feedPaused" type="checkbox"> Suspendido: no leerlo y dejar sus artículos como están</label>
+    <p id="feedInfo" class="hint"></p>
+    <p id="feedError" class="error"></p>
+    <div class="row">
+      <button type="submit" class="primary">Guardar</button>
+      <button type="button" id="feedCancel">Cancelar</button>
+      <button type="button" id="feedDelete" class="danger">Quitar el feed</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/speak.js"></script>
+<script src="/lector.js"></script>
+</body>
+</html>

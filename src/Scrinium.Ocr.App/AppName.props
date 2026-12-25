@@ -1,0 +1,8 @@
+<Project>
+  <!-- The name of the OCR application, only here (a provisional one): the program, its window, its data folder and the Mac bundle take it from this file.
+       The libraries import it because they let that assembly see their internal types. -->
+  <PropertyGroup>
+    <OcrAppName>Pedefinator</OcrAppName>
+    <OcrAppVersion>0.10.1</OcrAppVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>scrinium-core</AssemblyName>
+    <RootNamespace>Anaquel.Core.Cli</RootNamespace>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Scrinium.Core" />
+    <Using Include="Scrinium.Core.Platform" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The libraries shared by all the Scrinium apps (search, language models, feeds, audio, web interface), referenced as projects -->
+    <ProjectReference Include="..\..\..\src\Scrinium.Search\Scrinium.Search.csproj" />
+    <ProjectReference Include="..\..\..\src\Scrinium.Remote\Scrinium.Remote.csproj" />
+    <ProjectReference Include="..\..\..\src\Scrinium.Feeds\Scrinium.Feeds.csproj" />
+    <ProjectReference Include="..\..\..\src\Scrinium.Ai\Scrinium.Ai.csproj" />
+    <ProjectReference Include="..\..\..\src\Scrinium.Audio\Scrinium.Audio.csproj" />
+    <ProjectReference Include="..\..\..\src\Scrinium.Core\Scrinium.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The article stylesheets of the Windows app, copied to {datos}/css the first time -->
+    <EmbeddedResource Include="..\..\..\src\Anaquel.App\Assets\css\*.css" LogicalName="Anaquel.Assets.css.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PuppeteerSharp" Version="20.2.4" />
+    <!-- Native Whisper engines for Linux: CPU and Vulkan (the managed part comes with Scrinium.Audio) -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" />
+  </ItemGroup>
+</Project>

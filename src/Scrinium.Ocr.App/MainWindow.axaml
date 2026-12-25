@@ -1,0 +1,359 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Scrinium.Ocr.App"
+        x:Class="Scrinium.Ocr.App.MainWindow"
+        Width="1280" Height="820" MinWidth="900" MinHeight="560"
+        DragDrop.AllowDrop="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <DropDownButton x:Name="OpenButton" Content="Abrir">
+            <DropDownButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem x:Name="OpenFilesItem" Header="PDF, imágenes o fichero comprimido…" />
+                <MenuItem x:Name="OpenFolderItem" Header="Carpeta de imágenes…" />
+              </MenuFlyout>
+            </DropDownButton.Flyout>
+          </DropDownButton>
+          <Button x:Name="PrepareButton" Content="Preparar" ToolTip.Tip="Lee todas las páginas, detecta su giro y ve cuáles son de texto, mixtas, de imagen o en blanco. Se puede cancelar y seguir después. Si no lo pulsas, se leen al guardar." ToolTip.ShowOnDisabled="True" />
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
+            <RadioButton x:Name="DocumentView" GroupName="View" Classes="seg" Content="Documento" IsChecked="True" ToolTip.Tip="Una página, como quedará, y los ajustes" />
+            <RadioButton x:Name="PagesView" GroupName="View" Classes="seg" Content="Páginas" ToolTip.Tip="Todas las páginas ya giradas, para corregir su giro, unirlas o partirlas en dos. Se activa al preparar el documento." ToolTip.ShowOnDisabled="True" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="FileText" Grid.Column="1" VerticalAlignment="Center" Margin="16,0" TextTrimming="CharacterEllipsis" Classes="soft" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+          <Button x:Name="SaveButton" Classes="accent" Content="Guardar PDF…" />
+          <DropDownButton x:Name="SaveMoreButton" Padding="6,5" VerticalAlignment="Stretch" ToolTip.Tip="Guardar en otro formato" AutomationProperties.Name="Guardar en otro formato">
+            <DropDownButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem x:Name="EpubItem" Header="Exportar a ePub…" ToolTip.Tip="El texto corrido y las fotos en su sitio, para leerlo en un lector electrónico" />
+              </MenuFlyout>
+            </DropDownButton.Flyout>
+          </DropDownButton>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,6" MinHeight="40">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+        <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+        <ProgressBar x:Name="Progress" Grid.Column="1" Width="220" Margin="12,0" IsVisible="False" VerticalAlignment="Center" />
+        <Button x:Name="CancelButton" Grid.Column="2" Content="Cancelar" IsVisible="False" Padding="10,3" />
+        <Button x:Name="OpenResultButton" Grid.Column="3" Content="Abrir el PDF" IsVisible="False" Padding="10,3" />
+        <Button x:Name="ShowResultButton" Grid.Column="4" Content="Abrir su carpeta" IsVisible="False" Padding="10,3" Margin="8,0,0,0" />
+      </Grid>
+    </Border>
+
+    <Panel>
+      <StackPanel x:Name="Welcome" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" MaxWidth="460">
+        <Image x:Name="WelcomeIcon" Width="96" Height="96" />
+        <TextBlock Text="Arrastra aquí un PDF escaneado, las fotos de sus páginas o un fichero comprimido con ellas" FontSize="20" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Text="Saldrá un PDF nuevo en el que se puede buscar y copiar el texto, y que suele ocupar mucho menos. El original no se toca." TextWrapping="Wrap" TextAlignment="Center" Classes="soft" FontSize="14" />
+      </StackPanel>
+
+      <DockPanel x:Name="TurnsPanel" IsVisible="False" Background="{DynamicResource DeskBrush}">
+        <DockPanel DockPanel.Dock="Top" Margin="12,8">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Tamaño" VerticalAlignment="Center" Classes="soft" />
+            <Slider x:Name="TurnSize" Minimum="120" Maximum="520" SmallChange="20" LargeChange="80" Width="170" VerticalAlignment="Center" AutomationProperties.Name="Tamaño de las páginas" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <RadioButton x:Name="AllTurns" GroupName="Turns" Classes="seg" Content="Todas" IsChecked="True" />
+            <RadioButton x:Name="FoundTurns" GroupName="Turns" Classes="seg" Content="Giradas por el programa" />
+            <RadioButton x:Name="FixedTurns" GroupName="Turns" Classes="seg" Content="Fijadas a mano" />
+          </StackPanel>
+        </DockPanel>
+        <Border x:Name="JoinBar" DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1" Padding="12,6">
+          <StackPanel Orientation="Horizontal" Spacing="8" MinHeight="28">
+            <TextBlock x:Name="JoinText" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button x:Name="JoinButton" Classes="accent" Content="Unir en una página" ToolTip.Tip="Quedan como una sola página más grande en el PDF nuevo, una al lado de otra, y se lee y se gira entera. Para una lámina o un título a doble página." ToolTip.ShowOnDisabled="True" />
+            <Button x:Name="SplitPickedButton" Content="Partir en dos" ToolTip.Tip="Para un libro escaneado abierto: la página se parte por el lomo y salen dos, primero la izquierda. De varias marcadas se parten solo las que son más anchas que altas." ToolTip.ShowOnDisabled="True" />
+            <Button x:Name="OrderButton" Content="Cambiar el orden" ToolTip.Tip="La primera página pasa a ser la última" />
+            <Button x:Name="StackButton" Content="Poner una debajo de otra" />
+            <Button x:Name="SeparateButton" Content="Separar" ToolTip.Tip="Vuelven a ser páginas sueltas, como estaban" />
+            <Button x:Name="UnpickButton" Content="Quitar las marcas" />
+          </StackPanel>
+        </Border>
+        <TextBlock DockPanel.Dock="Bottom" Margin="12,6" Classes="soft" TextWrapping="Wrap" Text="Al girar una página su giro queda fijado (candado cerrado) y el programa ya no lo cambia. Abre el candado para que vuelva a detectarlo. Con doble clic se ve la página en el documento." />
+        <Panel>
+          <TextBlock x:Name="NoTurns" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="soft" />
+          <ScrollViewer x:Name="TurnsScroll">
+            <ItemsControl x:Name="TurnRows" HorizontalAlignment="Center" AutomationProperties.Name="Giros de las páginas">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:TurnRow">
+                  <ItemsControl ItemsSource="{Binding Cells}" Height="{Binding Height}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:TurnCell">
+                        <Border Width="{Binding Width}" Margin="6" Padding="6" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"
+                                Classes.found="{Binding Page.TurnedByItself}" Classes.fixed="{Binding Page.Locked}" AutomationProperties.Name="{Binding Page.TurnName}">
+                          <DockPanel>
+                            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,4,0,0">
+                              <TextBlock Text="{Binding Page.Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0" />
+                              <Button Grid.Column="1" Classes="turn" Click="OnTurnLeft" ToolTip.Tip="Girar a la izquierda" AutomationProperties.Name="Girar a la izquierda">
+                                <PathIcon Data="{StaticResource TurnIcon}"><PathIcon.RenderTransform><ScaleTransform ScaleX="-1" /></PathIcon.RenderTransform></PathIcon>
+                              </Button>
+                              <Button Grid.Column="2" Classes="turn" Click="OnTurnRight" ToolTip.Tip="Girar a la derecha" AutomationProperties.Name="Girar a la derecha">
+                                <PathIcon Data="{StaticResource TurnIcon}" />
+                              </Button>
+                              <Button Grid.Column="3" Classes="turn" Click="OnTurnLock" ToolTip.Tip="{Binding Page.LockHint}" AutomationProperties.Name="{Binding Page.LockHint}">
+                                <Panel>
+                                  <PathIcon Data="{StaticResource LockIcon}" IsVisible="{Binding Page.Locked}" Foreground="{DynamicResource WarnBrush}" />
+                                  <PathIcon Data="{StaticResource UnlockIcon}" IsVisible="{Binding !Page.Locked}" Opacity="0.45" />
+                                </Panel>
+                              </Button>
+                            </Grid>
+                            <Panel>
+                            <Panel Background="Transparent" DoubleTapped="OnTurnOpen">
+                              <Image Source="{Binding Page.Picture}" Stretch="Uniform" />
+                              <Border IsVisible="{Binding Page.TurnedByItself}" Background="#26547C" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4">
+                                <TextBlock Text="{Binding Page.TurnMark}" Foreground="White" FontSize="11" />
+                              </Border>
+                              <TextBlock Text="No se pudo leer" Foreground="{DynamicResource WarnBrush}" FontSize="12" IsVisible="{Binding Page.HasProblem}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Panel>
+                              <Border Background="{DynamicResource PanelBrush}" CornerRadius="4" Padding="4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4">
+                                <CheckBox IsChecked="{Binding Page.Picked, Mode=TwoWay}" Click="OnPick" MinWidth="0" MinHeight="0" Padding="0" ToolTip.Tip="Marcarla para unirla con otras o partirla en dos" AutomationProperties.Name="{Binding Page.PickName}" />
+                              </Border>
+                            </Panel>
+                          </DockPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Panel>
+      </DockPanel>
+
+      <Grid x:Name="Work" ColumnDefinitions="196,*,340" IsVisible="False">
+        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="10" Spacing="6">
+              <TextBlock Text="Ver" Classes="soft" />
+              <ComboBox x:Name="TypeFilter" HorizontalAlignment="Stretch" IsEnabled="False" AutomationProperties.Name="Ver las páginas" ToolTip.Tip="Solo las páginas de un tipo. Se activa al preparar el documento." ToolTip.ShowOnDisabled="True" />
+              <TextBlock Text="Elegir páginas" Classes="soft" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="RangeBox" PlaceholderText="1-3, 8, 12-" AutomationProperties.Name="Elegir páginas" ToolTip.Tip="Escribe números o tramos y pulsa Intro. «12-» es desde la 12 hasta el final." />
+                <Button x:Name="AllButton" Grid.Column="1" Content="Todas" Margin="6,0,0,0" />
+              </Grid>
+            </StackPanel>
+            <ListBox x:Name="PageList" SelectionMode="Multiple" Background="Transparent" AutomationProperties.Name="Páginas">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:PageItem">
+                  <StackPanel Spacing="4" HorizontalAlignment="Center" Width="144">
+                    <Border Height="150" Background="{DynamicResource DeskBrush}" CornerRadius="3" Opacity="{Binding Opacity}">
+                      <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="4" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                      <Ellipse Width="7" Height="7" Fill="#EF8354" IsVisible="{Binding HasOwn}" ToolTip.Tip="Tiene ajustes propios" VerticalAlignment="Center" />
+                      <TextBlock Text="No se pudo leer" Foreground="{DynamicResource WarnBrush}" FontSize="12" IsVisible="{Binding HasProblem}" ToolTip.Tip="{Binding Problem}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Name}" IsVisible="{Binding HasName}" Classes="soft" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+                    <TextBlock Text="{Binding Notes}" IsVisible="{Binding HasNotes}" Classes="soft" TextWrapping="Wrap" TextAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="1" Background="{DynamicResource DeskBrush}">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="12,8">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <RadioButton x:Name="ResultMode" GroupName="Mode" Classes="seg" Content="Resultado" IsChecked="True" />
+              <RadioButton x:Name="OriginalMode" GroupName="Mode" Classes="seg" Content="Original" />
+              <RadioButton x:Name="CompareMode" GroupName="Mode" Classes="seg" Content="Comparar" />
+              <RadioButton x:Name="TextMode" GroupName="Mode" Classes="seg" Content="Texto" />
+            </StackPanel>
+            <StackPanel x:Name="ZoomPanel" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+              <Button x:Name="ZoomOutButton" Content="−" ToolTip.Tip="Alejar" AutomationProperties.Name="Alejar" />
+              <Button x:Name="ZoomFitButton" Content="Ajustar" MinWidth="76" HorizontalContentAlignment="Center" ToolTip.Tip="Ver la página entera" />
+              <Button x:Name="ZoomInButton" Content="+" ToolTip.Tip="Acercar" AutomationProperties.Name="Acercar" />
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="PageInfo" DockPanel.Dock="Bottom" Margin="12,6" TextWrapping="Wrap" Classes="soft" />
+          <Panel>
+            <Grid x:Name="Pictures" ColumnDefinitions="*,*">
+              <DockPanel x:Name="OriginalSide">
+                <TextBlock x:Name="OriginalCaption" DockPanel.Dock="Top" Text="Original" HorizontalAlignment="Center" Classes="soft" />
+                <local:PageView x:Name="OriginalView" />
+              </DockPanel>
+              <DockPanel x:Name="ResultSide" Grid.Column="1">
+                <TextBlock x:Name="ResultCaption" DockPanel.Dock="Top" Text="Resultado" HorizontalAlignment="Center" Classes="soft" />
+                <local:PageView x:Name="ResultView" />
+              </DockPanel>
+            </Grid>
+            <DockPanel x:Name="TextPanel" IsVisible="False">
+              <Border x:Name="WordBar" DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,8">
+                <StackPanel Spacing="8">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+                      <Button x:Name="PreviousWordButton" Content="Anterior" ToolTip.Tip="La palabra dudosa de antes" />
+                      <Button x:Name="NextWordButton" Content="Siguiente" ToolTip.Tip="La siguiente palabra dudosa, sin decidir nada de esta" />
+                    </StackPanel>
+                    <TextBlock x:Name="WordStateText" Classes="soft" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Off" />
+                  </DockPanel>
+                  <StackPanel x:Name="WordPanel" Spacing="8" IsVisible="False">
+                    <Border HorizontalAlignment="Left" Background="White" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" Padding="4">
+                      <Image x:Name="WordCrop" Height="46" Stretch="Uniform" />
+                    </Border>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                      <TextBox x:Name="WordBox" Width="240" AutomationProperties.Name="Lo que pone" ToolTip.Tip="Intro: si la has cambiado, la corrige; si no, la da por buena" />
+                      <Button x:Name="CorrectButton" Classes="accent" Content="Corregir" />
+                      <Button x:Name="AcceptButton" Content="Está bien" ToolTip.Tip="La palabra es así: no se vuelve a marcar en ningún sitio del documento" />
+                      <CheckBox x:Name="EverywhereBox" MinHeight="0" />
+                    </WrapPanel>
+                    <!-- Its room is kept: else the page changes its size from one word to the next -->
+                    <WrapPanel x:Name="Suggestions" ItemSpacing="6" LineSpacing="6" MinHeight="33" AutomationProperties.Name="Sugerencias" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Grid ColumnDefinitions="3*,5,2*" Margin="0,0,12,8">
+                <local:PageView x:Name="WordView" />
+                <GridSplitter Grid.Column="1" Background="Transparent" AutomationProperties.Name="Ancho del texto" />
+                <TextBox x:Name="PageText" Grid.Column="2" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Padding="12" ClearSelectionOnLostFocus="False" SelectionForegroundBrush="White" AutomationProperties.Name="Texto reconocido" />
+              </Grid>
+            </DockPanel>
+            <Border x:Name="Busy" IsVisible="False" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8" Padding="14,8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,28">
+              <TextBlock x:Name="BusyText" Text="Preparando la página…" />
+            </Border>
+            <DockPanel x:Name="FramePanel" IsVisible="False" Background="{DynamicResource DeskBrush}">
+              <Border x:Name="CutBar" DockPanel.Dock="Bottom" IsVisible="False" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,8">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="soft" TextWrapping="Wrap" Text="La página se parte por la línea: arrástrala, o muévela con las flechas, si no cae en el lomo. Cada mitad se lee, se endereza y se recorta después como una página más." />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="CutApplyButton" Classes="accent" Content="Partir por aquí" />
+                    <Button x:Name="CutCancelButton" Content="Cancelar" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Border x:Name="FrameBar" DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,8">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="soft" TextWrapping="Wrap" Text="Arrastra los lados o las esquinas del marco para elegir qué queda de la página. Las líneas azules ayudan a ver si el texto está derecho." />
+                  <DockPanel>
+                    <TextBlock Text="Inclinación" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button x:Name="AngleFoundButton" DockPanel.Dock="Right" Content="La detectada" Margin="8,0,0,0" ToolTip.Tip="La que ve el programa por las líneas del texto" />
+                    <TextBlock x:Name="AngleText" DockPanel.Dock="Right" VerticalAlignment="Center" Width="130" Margin="10,0,0,0" />
+                    <Button x:Name="AngleLessButton" Content="−" ToolTip.Tip="Un poco a la izquierda" AutomationProperties.Name="Inclinar un poco a la izquierda" />
+                    <Button x:Name="AngleMoreButton" DockPanel.Dock="Right" Content="+" ToolTip.Tip="Un poco a la derecha" AutomationProperties.Name="Inclinar un poco a la derecha" />
+                    <Slider x:Name="AngleSlider" Minimum="-10" Maximum="10" SmallChange="0.05" LargeChange="0.5" VerticalAlignment="Center" Margin="10,0" AutomationProperties.Name="Inclinación" />
+                  </DockPanel>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button x:Name="FrameApplyButton" Classes="accent" Content="Aplicar" />
+                    <Button x:Name="FrameAllButton" ToolTip.Tip="El mismo recorte para todas las páginas elegidas. La inclinación solo cambia en esta." />
+                    <Button x:Name="FrameAutoButton" Content="Quitar lo hecho a mano" ToolTip.Tip="La página vuelve a los ajustes del documento" />
+                    <Button x:Name="FrameCancelButton" Content="Cancelar" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <local:FrameEditor x:Name="FrameEditor" />
+            </DockPanel>
+            <TextBlock x:Name="ViewProblem" IsVisible="False" TextWrapping="Wrap" MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
+          </Panel>
+        </DockPanel>
+
+        <Border x:Name="SettingsPanel" Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0">
+          <ScrollViewer>
+            <StackPanel>
+              <StackPanel Spacing="6" Margin="16,12,16,10">
+                <TextBlock Text="Ajustes para" Classes="soft" />
+                <Grid ColumnDefinitions="*,*,*">
+                  <RadioButton x:Name="DocumentScope" GroupName="Scope" Classes="seg" Content="Documento" IsChecked="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,2,0" Padding="4,5" FontSize="13" />
+                  <RadioButton x:Name="TypeScope" GroupName="Scope" Classes="seg" Grid.Column="1" Content="Tipo" IsEnabled="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0" Padding="4,5" FontSize="13" ToolTip.Tip="Todas las páginas del mismo tipo. Se activa al preparar el documento." ToolTip.ShowOnDisabled="True" />
+                  <RadioButton x:Name="PagesScope" GroupName="Scope" Classes="seg" Grid.Column="2" Content="Página 1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0,0,0" Padding="4,5" FontSize="13" />
+                </Grid>
+                <TextBlock x:Name="ScopeText" Classes="soft" TextWrapping="Wrap" />
+              </StackPanel>
+              <Grid x:Name="TypePanel" Classes="choice" ColumnDefinitions="*,184" Margin="16,0,16,10" IsVisible="False">
+                <TextBlock Text="Tipo de página" />
+                <ComboBox x:Name="TypeBox" Grid.Column="1" PlaceholderText="Distinto en cada una" AutomationProperties.Name="Tipo de página" ToolTip.Tip="Corrígelo si no es el que toca: la página toma los ajustes de las de su nuevo tipo." />
+              </Grid>
+              <StackPanel Classes="group">
+                <ToggleButton x:Name="PlaceFold" Classes="fold" AutomationProperties.Name="Colocación">
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <PathIcon Data="{StaticResource FoldIcon}" />
+                    <TextBlock Grid.Column="1" Text="Colocación" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PlaceSummary" Grid.Column="2" Classes="soft" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel x:Name="PlaceBody" Classes="folded" IsVisible="{Binding #PlaceFold.IsChecked}">
+                  <StackPanel x:Name="TurnChoices" Spacing="6" />
+                  <CheckBox x:Name="GuessBox" Content="Girar también las blancas" FontSize="13" MinHeight="28" ToolTip.Tip="Una página en blanco que esté tumbada cuando la mayoría están de pie, o al revés, se gira como las demás al preparar el documento. Se puede poner y quitar también después." />
+                  <StackPanel x:Name="PlaceChoices" Spacing="6" />
+                  <Button x:Name="FrameButton" Content="Enderezar y recortar a mano…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" ToolTip.Tip="Solo en las páginas comprimidas" ToolTip.ShowOnDisabled="True" />
+                  <Button x:Name="HalvesButton" Content="Partir en dos…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" ToolTip.Tip="Para un libro escaneado abierto: cada hoja con dos páginas pasa a ser dos páginas, primero la izquierda. De varias elegidas se parten solo las que son más anchas que altas." ToolTip.ShowOnDisabled="True" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Classes="group">
+                <ToggleButton x:Name="LookFold" Classes="fold" AutomationProperties.Name="Aspecto y tamaño">
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <PathIcon Data="{StaticResource FoldIcon}" />
+                    <TextBlock Grid.Column="1" Text="Aspecto y tamaño" FontWeight="SemiBold" />
+                    <TextBlock x:Name="LookSummary" Grid.Column="2" Classes="soft" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel x:Name="LookBody" Classes="folded" IsVisible="{Binding #LookFold.IsChecked}">
+                  <StackPanel x:Name="LookChoices" Spacing="6" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Classes="group">
+                <ToggleButton x:Name="TextFold" Classes="fold" AutomationProperties.Name="Texto e idiomas">
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <PathIcon Data="{StaticResource FoldIcon}" />
+                    <TextBlock Grid.Column="1" Text="Texto e idiomas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="TextSummary" Grid.Column="2" Classes="soft" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel x:Name="TextBody" Classes="folded" IsVisible="{Binding #TextFold.IsChecked}">
+                  <StackPanel x:Name="TextChoices" Spacing="6" />
+                  <StackPanel x:Name="LanguagesPanel" Spacing="2">
+                    <TextBlock Text="Idiomas que se detectan" FontWeight="SemiBold" />
+                    <TextBlock x:Name="LanguagesHint" Classes="soft" TextWrapping="Wrap" />
+                    <WrapPanel x:Name="LanguageBoxes" />
+                    <TextBlock x:Name="MoreLanguages" Classes="soft" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Classes="group">
+                <ToggleButton x:Name="FileFold" Classes="fold" AutomationProperties.Name="Datos del PDF">
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <PathIcon Data="{StaticResource FoldIcon}" />
+                    <TextBlock Grid.Column="1" Text="Datos del PDF" FontWeight="SemiBold" />
+                    <TextBlock x:Name="FileSummary" Grid.Column="2" Classes="soft" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel x:Name="FileBody" Classes="folded" IsVisible="{Binding #FileFold.IsChecked}">
+                  <StackPanel x:Name="LabelsPanel" Spacing="6">
+                    <Grid Classes="choice" ColumnDefinitions="70,*">
+                      <TextBlock Text="Título" />
+                      <TextBox x:Name="TitleBox" Grid.Column="1" AutomationProperties.Name="Título" ToolTip.Tip="El que dirá el PDF nuevo en sus propiedades" />
+                    </Grid>
+                    <Grid Classes="choice" ColumnDefinitions="70,*">
+                      <TextBlock Text="Autor" />
+                      <TextBox x:Name="AuthorBox" Grid.Column="1" AutomationProperties.Name="Autor" />
+                    </Grid>
+                    <TextBlock x:Name="IndexText" Classes="soft" TextWrapping="Wrap" />
+                    <Button x:Name="IndexButton" Content="Índice de capítulos…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Busca dónde empieza cada capítulo y pone los marcadores para ir a ellos. Se activa al preparar el documento." ToolTip.ShowOnDisabled="True" />
+                  </StackPanel>
+                  <StackPanel x:Name="FileChoices" Spacing="6" />
+                  <StackPanel x:Name="KeptPanel" Spacing="4">
+                    <TextBlock Text="Tu trabajo" FontWeight="SemiBold" />
+                    <TextBlock x:Name="KeptText" Classes="soft" TextWrapping="Wrap" Text="Se guarda solo: si cierras el programa, al volver a abrir este documento sigue por donde iba." />
+                    <Button x:Name="StartOverButton" Content="Empezar de cero…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Olvida lo leído y todo lo que has cambiado en este documento" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+              <Button x:Name="ResetButton" Content="Quitar los ajustes propios" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="False" Margin="16,12" />
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Panel>
+  </DockPanel>
+</Window>

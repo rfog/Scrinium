@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The OCR of the Mac (Vision, through the Swift helper that is compiled on the first use). The helper also draws the previews and writes the annotations of
+       the Mac application, which is why those calls are here too. The types keep the namespace they had in Anaquel.Mac. -->
+  <Import Project="../../../src/Scrinium.Ocr.App/AppName.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Anaquel.Mac</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The version Avalonia brings to the application -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Scrinium.Core" />
+    <Using Include="Scrinium.Ocr" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Scrinium.Ocr/Scrinium.Ocr.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="MacVisionOcr.swift" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="MacSpelling.swift" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(OcrAppName)" />
+    <InternalsVisibleTo Include="ScriniumMac" />
+  </ItemGroup>
+</Project>

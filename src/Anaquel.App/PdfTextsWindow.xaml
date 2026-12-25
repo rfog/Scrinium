@@ -1,0 +1,160 @@
+<Window x:Class="Anaquel.PdfTextsWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:local="clr-namespace:Anaquel"
+        Title="Texto de los PDF" Width="1250" Height="820" MinWidth="860" MinHeight="520" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" MinWidth="160"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.ColumnSpan="3" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Busca los PDF que no tienen texto o lo tienen mal reconocido, con el texto que ya guardan los índices (no abre ni descarga los ficheros). «Comprobar» vuelve a leer cinco páginas y pone los dos textos lado a lado. «Reemplazar» pone nuestro texto en el PDF y guarda el original."/>
+
+        <DockPanel Grid.Row="1" Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top" Text="Dónde buscar (Ctrl o Mayús para elegir varios)" Margin="0,0,0,6" TextWrapping="Wrap"/>
+            <Button x:Name="SearchButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" HorizontalContentAlignment="Left">
+                <StackPanel Orientation="Horizontal"><materialDesign:PackIcon x:Name="SearchIcon" Kind="TextSearch" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="SearchText" Text="Buscar" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <ListBox x:Name="ScopeList" SelectionMode="Extended" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ScopeItem}">
+                        <StackPanel Margin="2,3">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Info}" Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <Grid Grid.Row="1" Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*" MinHeight="120"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="6"/>
+                <RowDefinition Height="1.3*" MinHeight="120"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,6">
+                <ComboBox x:Name="KindBox" Width="330" SelectedIndex="0" ToolTip="Qué PDF enseñar">
+                    <ComboBoxItem Content="Sin texto y texto dudoso" Tag="NoText,Doubtful"/>
+                    <ComboBoxItem Content="Solo sin texto" Tag="NoText"/>
+                    <ComboBoxItem Content="Solo texto dudoso" Tag="Doubtful"/>
+                    <ComboBoxItem Content="Solo los lee Scrinium (el PDF no tiene texto)" Tag="OnlyInIndex"/>
+                    <ComboBoxItem Content="Letras repetidas" Tag="Repeated"/>
+                    <ComboBoxItem Content="Reemplazados (originales guardados)" Tag="Replaced"/>
+                </ComboBox>
+                <CheckBox x:Name="AcceptedBox" Content="Enseñar también los aceptados" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="KindHelp" Foreground="Gray" Margin="14,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <ListView x:Name="PdfList" Grid.Row="1" SelectionMode="Extended">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="PDF" Width="245" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="Texto" Width="110" DisplayMemberBinding="{Binding KindText}"/>
+                        <GridViewColumn Header="Bien" Width="100" DisplayMemberBinding="{Binding GoodText}"/>
+                        <GridViewColumn Header="Comprobado" Width="150" DisplayMemberBinding="{Binding VerdictText}"/>
+                        <GridViewColumn Header="Base" Width="90" DisplayMemberBinding="{Binding BaseName}"/>
+                        <GridViewColumn Header="Carpeta" Width="145" DisplayMemberBinding="{Binding Folder}"/>
+                        <GridViewColumn Header="Tamaño" Width="105" DisplayMemberBinding="{Binding SizeText}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <ListView x:Name="OriginalsList" Grid.Row="1" SelectionMode="Extended" Visibility="Collapsed">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="PDF" Width="230" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="Reemplazado" Width="160" DisplayMemberBinding="{Binding DateText}"/>
+                        <GridViewColumn Header="Qué cambió" Width="530" DisplayMemberBinding="{Binding Note}"/>
+                        <GridViewColumn Header="Ocupa" Width="110" DisplayMemberBinding="{Binding SizeText}"/>
+                        <GridViewColumn Header="Carpeta" Width="300" DisplayMemberBinding="{Binding Folder}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <WrapPanel x:Name="OriginalsBar" Grid.Row="2" Margin="0,8,0,0" Visibility="Collapsed">
+                <Button x:Name="OpenOriginalButton" Margin="0,0,4,0" ToolTip="Abrir el PDF como era antes">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="FileOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Abrir el original" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="OpenCurrentButton" Margin="0,0,4,0" ToolTip="Abrir el PDF que hay ahora en su carpeta">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="OpenInNew" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Abrir el actual" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="RecoverButton" Margin="0,0,4,0" ToolTip="Volver a poner el original en su sitio; el que hay ahora va a la Papelera">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="Restore" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Recuperar el anterior" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="DeleteOriginalButton" Margin="0,0,4,0" ToolTip="Borrar para siempre los originales seleccionados; los PDF de tus carpetas no se tocan">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="DeleteForeverOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Eliminar definitivamente" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+            </WrapPanel>
+            <WrapPanel x:Name="PdfBar" Grid.Row="2" Margin="0,8,0,0">
+                <Button x:Name="CheckButton" Margin="0,0,4,0" ToolTip="Volver a leer cinco páginas de los PDF seleccionados y comparar los dos textos; no los cambia">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon x:Name="CheckIcon" Kind="Compare" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="CheckText" Text="Comprobar" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="ReplaceButton" Margin="0,0,4,0" ToolTip="Cambiar los PDF comprobados en los que «el nuestro es mejor» por una copia igual con nuestro texto; el original se guarda">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="FileReplaceOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="ReplaceText" Text="Reemplazar…" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="RereadButton" Margin="0,0,4,0" ToolTip="Volver a leer estos PDF y guardar su texto en el índice; los PDF no se cambian">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="Refresh" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="RereadText" Text="Leer de nuevo" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="AcceptButton" Margin="0,0,4,0" ToolTip="Estos PDF están bien así: no volver a enseñarlos mientras no cambien">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="Check" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="AcceptText" Text="Aceptar" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="OpenButton" Margin="0,0,4,0" ToolTip="Abrir el PDF seleccionado (también doble clic)">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="OpenInNew" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Abrir" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="RevealButton" ToolTip="Mostrar el PDF seleccionado en el Explorador">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="FolderOpenOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Mostrar en carpeta" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+            </WrapPanel>
+            <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+            <Border Grid.Row="4" BorderThickness="1" BorderBrush="{DynamicResource AnaquelDivider}" Padding="8">
+                <Grid>
+                    <TextBlock x:Name="NoComparison" Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"/>
+                    <DockPanel x:Name="Comparison" Visibility="Collapsed">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <Button x:Name="PreviousPage" Style="{StaticResource ToolIconButton}" ToolTip="Página comprobada anterior"><materialDesign:PackIcon Kind="ChevronLeft" Width="20" Height="20"/></Button>
+                            <Button x:Name="NextPage" Style="{StaticResource ToolIconButton}" ToolTip="Página comprobada siguiente"><materialDesign:PackIcon Kind="ChevronRight" Width="20" Height="20"/></Button>
+                            <TextBlock x:Name="PageText" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="La página" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><Image x:Name="PagePicture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/></ScrollViewer>
+                            </DockPanel>
+                            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+                            <DockPanel Grid.Column="2">
+                                <TextBlock x:Name="CurrentTitle" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,4" TextTrimming="CharacterEllipsis"/>
+                                <TextBox x:Name="CurrentText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                            </DockPanel>
+                            <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+                            <DockPanel Grid.Column="4">
+                                <TextBlock x:Name="OursTitle" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,4" TextTrimming="CharacterEllipsis"/>
+                                <TextBox x:Name="OursText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                            </DockPanel>
+                        </Grid>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <DockPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
+            <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="160" Height="8" Visibility="Collapsed" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatusText" Foreground="Gray" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+    </Grid>
+</Window>

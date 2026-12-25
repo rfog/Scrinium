@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Same condition as Scrinium.Server, which it references -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>Scrinium.Core.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- What the OCR application decides without its window -->
+    <Compile Include="..\..\src\Scrinium.Ocr.App\PageChoices.cs" Link="OcrApp\PageChoices.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Scrinium.Core\Scrinium.Core.csproj" />
+    <ProjectReference Include="..\..\src\Scrinium.Server\Scrinium.Server.csproj" />
+    <!-- The Smoke programs keep working as executables; the suite below runs the ones that report by exit code -->
+    <ProjectReference Include="..\MergeSmoke\MergeSmoke.csproj" />
+    <ProjectReference Include="..\PdfPagesSmoke\PdfPagesSmoke.csproj" Aliases="PdfPagesSmoke" />
+    <ProjectReference Include="..\PdfNotesSmoke\PdfNotesSmoke.csproj" Aliases="PdfNotesSmoke" />
+    <ProjectReference Include="..\FeedSmoke\FeedSmoke.csproj" />
+  </ItemGroup>
+</Project>

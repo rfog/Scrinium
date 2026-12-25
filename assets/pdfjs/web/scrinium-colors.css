@@ -1,0 +1,18 @@
+/* The colours of the pages of scrinium-colors.js. A file of its own because the viewer's policy only takes styles from files (style-src 'self').
+   The pages themselves are darkened by the script, pixel by pixel, once drawn: until then a canvas is hidden, so a white page does not flash on a black screen. */
+html.scrinium-dark .pdfViewer .page { --page-bg-color: #000; }
+
+/* imagesRightClickMinSize is switched on only so pdf.js records where the pictures are. It also lays a box over the whole page inside the text layer, with a
+   canvas on each picture (to save one with a right click): not wanted, and nothing more on the page while selecting */
+.textLayer .textLayerImages { display: none !important; }
+html.scrinium-dark .pdfViewer .page .canvasWrapper canvas:not(.scrinium-done) { visibility: hidden; }
+
+/* The thumbnails are drawn apart: a CSS approximation is enough at that size */
+html.scrinium-dark #thumbnailsView .thumbnailImageContainer > img { filter: invert(1) hue-rotate(180deg) brightness(0.77); }
+
+/* What is being annotated is a layer over the page, not yet in its pixels. A highlight multiplies with the page, which on black is black: on the darkened page
+   it is screened, dimmed as the script dims pure colours (a dark yellow under light text, as it looks once saved). Ink and typed text, black by default,
+   are inverted so they show as they will. Not on a scan in «oscuro» (scrinium-picture): its paper is still light, and a screened highlight cannot be seen on it */
+html.scrinium-dark .page:not(.scrinium-picture) .canvasWrapper svg.highlight { --blend-mode: screen; filter: brightness(0.32); }
+html.scrinium-dark .page:not(.scrinium-picture) .canvasWrapper svg.draw,
+html.scrinium-dark .page:not(.scrinium-picture) .annotationEditorLayer .freeTextEditor .internal { filter: invert(1) hue-rotate(180deg) brightness(0.77); }

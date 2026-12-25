@@ -1,0 +1,86 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Anaquel.Mac.App"
+             Name="Scrinium"
+             RequestedThemeVariant="Default">
+  <!-- Attach the application menu before Avalonia initializes the native menu bar.
+       App.axaml.cs fills this menu with the live About and Settings handlers. -->
+  <NativeMenu.Menu>
+    <NativeMenu />
+  </NativeMenu.Menu>
+  <Application.Styles>
+    <!-- Fluent's dark text is pure white, harsher than the text and icons of other macOS apps: softer, in the dark theme only -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" BaseHigh="#FFBEBEC1" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <!-- Icon buttons of the bars (MacIcons): flat, with the background only on hover, as in Anaquel for Windows -->
+    <Style Selector="Button.aq-icon, Button.aq-rail">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="Margin" Value="1,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.aq-rail">
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.aq-icon PathIcon, Button.aq-rail PathIcon">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+    </Style>
+    <Style Selector="Button.aq-rail PathIcon">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+    </Style>
+    <Style Selector="Button.aq-icon:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.aq-rail:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.aq-icon:disabled PathIcon, Button.aq-rail:disabled PathIcon">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Button.aq-text PathIcon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="Button.aq-text:disabled PathIcon">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Button.aq-on PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <!-- «Acerca de»: the icon and the signature in the accent colour, as in Anaquel for Windows. -->
+    <Style Selector="PathIcon.aq-about-icon">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.aq-about-accent">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    </Style>
+    <!-- Text to read in the summary and OCR windows: the padding of a TextBox surrounds its scroll bar too, so the gap that keeps the
+         lines off the bar goes on the text itself. -->
+    <Style Selector="TextBox.aq-reading /template/ TextPresenter#PART_TextPresenter">
+      <Setter Property="Margin" Value="0,0,22,0" />
+    </Style>
+    <!-- The folder a drag would land in, in the list and in the folder tree. -->
+    <Style Selector="ListBoxItem.aq-drop /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TreeViewItem.aq-drop /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+  </Application.Styles>
+</Application>

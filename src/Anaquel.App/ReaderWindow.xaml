@@ -1,0 +1,10 @@
+<Window x:Class="Anaquel.ReaderWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Lector · Scrinium" Width="1280" Height="860" MinWidth="420" MinHeight="360" WindowStartupLocation="CenterScreen" ShowInTaskbar="True">
+    <Grid>
+        <wv:WebView2 x:Name="Viewer"/>
+        <TextBlock x:Name="ProblemText" Visibility="Collapsed" TextWrapping="Wrap" Margin="24" MaxWidth="640" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Grid>
+</Window>

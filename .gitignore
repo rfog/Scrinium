@@ -1,0 +1,9 @@
+.DS_Store
+bin/
+obj/
+dist/
+.vs/
+.idea/
+*.user
+testPDF/
+*_wpftmp.csproj

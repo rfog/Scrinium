@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.idea/
+.DS_Store
+# Synthetic data, harnesses, published bundles and logs (tens of GB)
+.demo-state/
+dist/

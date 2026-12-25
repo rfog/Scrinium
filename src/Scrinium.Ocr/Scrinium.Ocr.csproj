@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Text recognition of scans and searchable PDFs, without anything of Scrinium: shared with the OCR application. The types keep the namespaces they had in
+       Scrinium.Search, Scrinium.Core and Scrinium.Feeds. The engine of each system is apart (Scrinium.Ocr.Windows, Vision in Mac/). -->
+  <Import Project="..\Scrinium.Ocr.App\AppName.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Scrinium.Ocr</RootNamespace>
+    <!-- The code uses "T?" annotations but no flow analysis -->
+    <Nullable>annotations</Nullable>
+    <!-- LaminaPdf: the .NET bindings of LaminaPDF -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="PDFsharp" Version="6.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- LaminaPDF's native library for each platform it was built for (tools/Build-LaminaPdf.ps1, tools/build-laminapdf.sh); LaminaText loads it from there -->
+    <Content Include="LaminaPdf\runtimes\**\*" Link="runtimes\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="LaminaPdf\LICENSE;LaminaPdf\THIRD-PARTY.md;LaminaPdf\licenses\**\*" Link="licenses\laminapdf\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- OcrAppLink: Scrinium shows it in its menu -->
+    <AssemblyMetadata Include="OcrAppName" Value="$(OcrAppName)" />
+    <InternalsVisibleTo Include="Scrinium.Ocr.Windows" />
+    <InternalsVisibleTo Include="Scrinium.Ocr.Mac" />
+    <InternalsVisibleTo Include="$(OcrAppName)" />
+    <InternalsVisibleTo Include="Scrinium.Search" />
+    <InternalsVisibleTo Include="Scrinium.Core" />
+    <InternalsVisibleTo Include="Scrinium" />
+    <InternalsVisibleTo Include="scrinium-core" />
+    <InternalsVisibleTo Include="ScriniumMac" />
+    <InternalsVisibleTo Include="scrinium-server" />
+    <InternalsVisibleTo Include="Scrinium.Server.Tests" />
+    <InternalsVisibleTo Include="Scrinium.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Anaquel</RootNamespace>
+    <AssemblyName>Scrinium</AssemblyName>
+    <StartupObject>Anaquel.Program</StartupObject>
+    <Version>3.31.0</Version>
+    <Product>Scrinium</Product>
+    <Description>Gestor personal de documentos: Inbox, bases, búsqueda, feeds y audio</Description>
+    <ApplicationIcon>..\..\assets\Anaquel.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\tools\Install-AudioTools.ps1" Link="tools\Install-AudioTools.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\pdfjs\**\*" Link="pdfjs\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Visual C++ 14.44 runtime for Whisper's native DLLs (see Scrinium.Audio/CppRuntime.cs); there is no ARM64 copy yet -->
+  <ItemGroup Condition="'$(PlatformTarget)' == 'x64'">
+    <!-- For a shortcut made by hand to the server's reader (Scrinium Lector) -->
+    <Content Include="..\..\assets\lector.ico" Link="lector.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\vcredist\x64\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\css\*.css" />
+    <EmbeddedResource Include="..\..\docs\MANUAL.md" LogicalName="Manual.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MaterialDesignThemes" Version="5.3.2" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="PDFsharp" Version="6.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scrinium.Ocr\Scrinium.Ocr.csproj" />
+    <ProjectReference Include="..\Scrinium.Ocr.Windows\Scrinium.Ocr.Windows.csproj" />
+    <ProjectReference Include="..\Scrinium.Search\Scrinium.Search.csproj" />
+    <ProjectReference Include="..\Scrinium.Feeds\Scrinium.Feeds.csproj" />
+    <ProjectReference Include="..\Scrinium.Ai\Scrinium.Ai.csproj" />
+    <ProjectReference Include="..\Scrinium.Audio\Scrinium.Audio.csproj" />
+    <ProjectReference Include="..\Scrinium.Core\Scrinium.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The services that moved to the core keep their simple names in the app -->
+    <Using Include="Scrinium.Core" />
+    <Using Include="Scrinium.Core.Platform" />
+    <Using Include="Scrinium.Drawing" />
+    <Using Include="Scrinium.Ocr" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Built on Windows the server targets net10.0-windows: PDF pages are rendered with the system's Windows.Data.Pdf (PdfRasterizer.cs, WINDOWS); elsewhere it is plain net10.0 and uses poppler -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>scrinium-server</AssemblyName>
+    <RootNamespace>Scrinium.Server</RootNamespace>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Scrinium.Core.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Windows service host (only used when the process runs as a service; the type is Windows-only) -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <!-- The reader's articles and read marks: one local file, no server to run -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <!-- The reader's PDFs: drives the Edge, Chrome or Chromium of the computer, the same call the desktop apps make -->
+    <PackageReference Include="PuppeteerSharp" Version="20.2.4" />
+    <!-- «Preguntar» by meaning: the multilingual-e5-small model runs here, on the CPU, and its SentencePiece vocabulary is read with Microsoft's tokenizers -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
+    <ProjectReference Include="..\Scrinium.Core\Scrinium.Core.csproj" />
+    <ProjectReference Include="..\Scrinium.Remote\Scrinium.Remote.csproj" />
+    <EmbeddedResource Include="..\Anaquel.App\Assets\css\default.css" LogicalName="Scrinium.Server.css.default.css" />
+    <ProjectReference Include="..\Scrinium.Audio\Scrinium.Audio.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <!-- Drawing pages with Windows.Data.Pdf in another process, the same as the app -->
+    <Compile Include="..\Scrinium.Ocr.Windows\WindowsPdf.cs" Link="WindowsPdf.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The pdf.js viewer of the web (reading, and annotating when it is allowed) -->
+    <Content Include="..\..\assets\pdfjs\**\*" Link="pdfjs\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Whisper's native engines: the CPU one everywhere, and Vulkan for a Windows publish (the GPU is used when there is one, the CPU otherwise) -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <!-- Visual C++ 14.44 runtime beside the exe for Whisper's native DLLs (see Scrinium.Audio/CppRuntime.cs); there is no ARM64 copy yet -->
+    <None Include="..\..\assets\vcredist\x64\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Scrinium: keep the paired folders with the same files (a pass a few seconds after a change)
+
+[Service]
+ExecStart=%h/.local/bin/scrinium-core pairs watch
+Restart=on-failure
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

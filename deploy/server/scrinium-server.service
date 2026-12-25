@@ -1,0 +1,25 @@
+# systemd unit for scrinium-server on Linux. NOT TESTED yet (written on a Mac). Install:
+#   sudo useradd --system --create-home --home-dir /var/lib/scrinium-server scrinium
+#   sudo cp -r <carpeta publicada con «dotnet publish -r linux-x64 --self-contained false»> /opt/scrinium-server
+#   sudo cp deploy/server/scrinium-server.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now scrinium-server
+# First set the password and the settings as that user: sudo -u scrinium SCRINIUM_SERVER_DATA=/var/lib/scrinium-server /opt/scrinium-server/scrinium-server password
+[Unit]
+Description=Scrinium server (web, indexes and jobs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scrinium
+Environment=SCRINIUM_SERVER_DATA=/var/lib/scrinium-server
+ExecStart=/opt/scrinium-server/scrinium-server run
+Restart=on-failure
+RestartSec=5
+# The server stops cleanly on SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

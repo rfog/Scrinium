@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b7a8f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Podcasts · Scrinium</title>
+<link rel="manifest" href="/podcasts.webmanifest">
+<link rel="icon" href="/podcasts-icon-192.png">
+<link rel="apple-touch-icon" href="/podcasts-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Podcasts">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/podcasts.css">
+</head>
+<!--
+  The list (A continuación, Nuevos, Podcasts, Ajustes) and the player, which stays while the sections change. The audio element is the only one in the page, so the
+  phone keeps playing with the screen off and shows its controls on the lock screen. How it is laid out depends only on the width (podcasts.css): a phone has the
+  sections at the bottom and a small player that opens to the whole screen; a tablet upright, the sections on the left and the player as a card above the list;
+  a tablet lying down (or a computer), three columns: sections, list and the whole player.
+-->
+<body>
+<header id="top">
+  <div class="row">
+    <a class="back" href="/lector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lector</a>
+    <button type="button" id="refresh" class="round" title="Buscar episodios nuevos ahora" aria-label="Buscar episodios nuevos ahora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg></button>
+  </div>
+  <h1 id="title">Podcasts</h1>
+  <p id="summary" class="muted"></p>
+  <nav id="tabs" aria-label="Secciones">
+    <button type="button" data-tab="queue" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path class="fill" d="M17 15v6l4-3z"/></svg><span>A continuación</span><b id="queueCount"></b></button>
+    <button type="button" data-tab="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Nuevos</span><b id="newCount"></b></button>
+    <button type="button" data-tab="podcasts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Podcasts</span></button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Ajustes</span></button>
+  </nav>
+</header>
+
+<main id="main">
+  <p id="offline" class="hint" hidden>Sin conexión con Scrinium: la cola es la de la última vez. Lo bajado al dispositivo se puede escuchar; por dónde vas se guarda aquí y se manda al servidor al volver.</p>
+  <p id="msg" class="hint" aria-live="polite"></p>
+
+  <section id="podcastHead" hidden>
+    <button type="button" id="backToPodcasts" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Todos los podcasts</button>
+    <div class="head">
+      <img id="podcastImage" alt="">
+      <div>
+        <h2 id="podcastTitle"></h2>
+        <p id="podcastAuthor" class="muted"></p>
+        <p id="podcastError" class="error"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <label class="setting">Velocidad <select id="podcastSpeed"></select></label>
+      <label class="setting">Los nuevos, a la cola <input type="checkbox" id="podcastAutoQueue" class="switch"></label>
+    </div>
+    <div class="options">
+      <button type="button" id="podcastAllPlayed">Marcar todo escuchado</button>
+      <a id="podcastLink" class="button" target="_blank" rel="noopener noreferrer">Web</a>
+      <button type="button" id="podcastUnsubscribe" class="danger">Darse de baja</button>
+    </div>
+    <h3 class="sub">Episodios</h3>
+  </section>
+
+  <ul id="episodes"></ul>
+  <ul id="podcastList" hidden></ul>
+  <button type="button" id="more" hidden>Ver más</button>
+
+  <section id="settings" hidden>
+    <h3 class="sub">Suscribirse</h3>
+    <form id="subscribeForm" class="line">
+      <input id="subscribeUrl" type="url" placeholder="Dirección del feed del podcast" required>
+      <button type="submit" class="primary">Añadir</button>
+    </form>
+    <h3 class="sub">Escuchar un vídeo de YouTube</h3>
+    <form id="videoForm" class="line">
+      <input id="videoUrl" type="url" placeholder="https://www.youtube.com/watch?v=…" required>
+      <button type="submit" class="primary">A la cola</button>
+    </form>
+    <p class="hint" id="videoHint">El servidor baja su audio en segundo plano y lo pone al final de «A continuación». En el lector, «Más» ▸ «Escuchar como podcast» hace lo mismo con un vídeo de tus feeds. Ese audio se borra una semana después de escucharlo.</p>
+    <h3 class="sub">OPML</h3>
+    <p class="lead">Desde Overcast: Cuenta ▸ «Export OPML» (mejor la versión «extended», que dice qué episodios ya escuchaste y por dónde ibas).</p>
+    <div class="line">
+      <label class="button">Importar OPML <input id="importFile" type="file" accept=".opml,.xml,text/xml,application/xml" hidden></label>
+      <a class="button" href="/api/v1/podcasts/export">Exportar OPML</a>
+    </div>
+    <h3 class="sub">Reproducción</h3>
+    <div class="panel">
+      <label class="setting">Velocidad general <select id="generalSpeed"></select></label>
+      <label class="setting">Buscar episodios nuevos cada <select id="hours"></select></label>
+    </div>
+    <p class="hint">Cada podcast puede tener su propia velocidad (en su página o en el reproductor mientras suena). La voz no se vuelve aguda: el navegador acelera sin cambiar el tono.</p>
+    <h3 class="sub">Sin conexión</h3>
+    <div class="panel">
+      <label class="setting">Bajar la cola a este dispositivo para escucharla sin conexión <input type="checkbox" id="keepOnDevice" class="switch"></label>
+    </div>
+    <p class="hint">Cada episodio que entra en «A continuación» se baja entero a este aparato mientras hay conexión con Scrinium, y se borra de él cuando sale de la cola. Fuera de casa, sin la VPN, la página se abre igual y suena lo bajado. Ojo con los datos móviles: la bajada empieza en cuanto hay conexión.</p>
+    <div class="line">
+      <span id="deviceInfo" class="muted"></span>
+      <pre id="deviceCheck" class="hint" hidden></pre>
+      <button type="button" id="checkDevice">Comprobar lo bajado</button>
+      <button type="button" id="clearDevice">Borrar lo bajado</button>
+    </div>
+  </section>
+</main>
+
+<footer id="player" hidden aria-label="Reproductor">
+  <button type="button" id="collapse" class="round" aria-label="Cerrar el reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Posición">
+  <div class="row">
+    <img id="playerImage" alt="">
+    <button type="button" id="openPlayer" class="what" aria-label="Abrir el reproductor">
+      <span id="playerTitle"></span>
+      <span id="playerPodcast" class="muted"></span>
+      <span id="playerTime" class="muted"></span>
+    </button>
+    <button type="button" id="back" class="skip" title="Atrás 15 s (←)" aria-label="Atrás 15 segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/><text x="12" y="15.4" text-anchor="middle">15</text></svg></button>
+    <button type="button" id="play" class="primary" title="Reproducir o pausar (Espacio)" aria-label="Reproducir"><svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+    <button type="button" id="forward" class="skip" title="Adelante 30 s (→)" aria-label="Adelante 30 segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/><text x="12" y="15.4" text-anchor="middle">30</text></svg></button>
+    <select id="speed" title="Velocidad de este podcast" aria-label="Velocidad"></select>
+    <button type="button" id="next" title="Siguiente de la cola" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5 5.5v13a1 1 0 0 0 1.5.86l9-6.5a1 1 0 0 0 0-1.72l-9-6.5A1 1 0 0 0 5 5.5z"/><rect class="fill" x="17" y="5" width="2.6" height="14" rx="1"/></svg></button>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+</footer>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Deshacer</button></div>
+
+<script src="/podcasts.js"></script>
+</body>
+</html>

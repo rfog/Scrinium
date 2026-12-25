@@ -1,0 +1,303 @@
+// SPDX-FileCopyrightText: 2026 SECURE CODE METADYNAMICS SL
+// SPDX-License-Identifier: MIT
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+
+namespace LaminaPdf;
+
+/// <summary>A loaded page. It can be drawn from several threads at once.</summary>
+public sealed class PdfPage : IDisposable
+{
+    internal readonly PageHandle Handle;
+
+    internal PdfPage(PageHandle handle, int index)
+    {
+        Handle = handle;
+        Index = index;
+    }
+
+    /// <summary>The page's index in the document, from 0.</summary>
+    public int Index { get; }
+
+    /// <summary>The page's edit generation when it was loaded. When it differs from
+    /// <see cref="PdfDocument.PageGeneration"/>, the page was edited since: load it again to show the edits.</summary>
+    public ulong Generation => Native.lp_page_generation(Handle);
+
+    /// <summary>The page's visible area and rotation.</summary>
+    public PageBox Box
+    {
+        get
+        {
+            PageBoxNative b = default;
+            Native.lp_page_box_init(ref b);
+            LaminaException.Check(Native.lp_page_get_box(Handle, ref b));
+            return new PageBox(b.x0, b.y0, b.x1, b.y1, b.rotate);
+        }
+    }
+
+    /// <summary>Content that damage in the file kept from being read completely, from loading and from every render so
+    /// far: the page is drawn without it.</summary>
+    public PageProblems Problems => (PageProblems)Native.lp_page_problems(Handle);
+
+    /// <summary>Content a limit left out, from loading and from every render so far: the page is drawn without it.</summary>
+    public DroppedContent Dropped => (DroppedContent)Native.lp_page_dropped(Handle);
+
+    /// <summary>The images the page draws, in drawing order, each time it draws one. Hidden layers are left out.</summary>
+    public unsafe IReadOnlyList<PageImage> Images()
+    {
+        int n = Native.lp_page_image_count(Handle);
+        var list = new List<PageImage>(Math.Max(0, n));
+        for (int i = 0; i < n; ++i)
+        {
+            PageImageNative im = default;
+            Native.lp_page_image_init(ref im);
+            LaminaException.Check(Native.lp_page_get_image(Handle, i, ref im));
+            double[] m = [im.matrix[0], im.matrix[1], im.matrix[2], im.matrix[3], im.matrix[4], im.matrix[5]];
+            list.Add(new PageImage(im.x0, im.y0, im.x1, im.y1, m, im.width, im.height, im.stencil != 0, im.mcid));
+        }
+        return list;
+    }
+
+    /// <summary>The page's links. They outlive the page.</summary>
+    public PdfLinks Links()
+    {
+        LaminaException.Check(Native.lp_page_links(Handle, out LinksHandle h));
+        return new PdfLinks(h);
+    }
+
+    /// <summary>The page's annotations as data, all of them whatever the page was loaded to draw. They outlive the page.</summary>
+    public PdfAnnotations Annotations()
+    {
+        LaminaException.Check(Native.lp_page_annots(Handle, out AnnotsHandle h));
+        return new PdfAnnotations(h);
+    }
+
+    /// <summary>Draws the whole page, rotated as it should be shown, <paramref name="width"/> pixels wide.</summary>
+    public unsafe RenderedImage Render(int width, uint background = 0xFFFFFFFF, CancelToken? cancel = null,
+                                       RenderOptions? options = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+        PageBoxNative box = Box.ToNative();
+        RenderParams p = default;
+        Native.lp_render_params_init(ref p);
+        Native.lp_fit_matrix(ref box, width, 0, p.matrix);
+        int height = Native.lp_fit_height(ref box, width);
+        return Draw(ref p, width, height, background, cancel, options);
+    }
+
+    /// <summary>Draws the region <paramref name="x0"/>, <paramref name="y0"/> – <paramref name="x1"/>,
+    /// <paramref name="y1"/> of the page (page units), <paramref name="width"/> pixels wide.</summary>
+    public unsafe RenderedImage RenderRegion(double x0, double y0, double x1, double y1, int width, uint background = 0xFFFFFFFF,
+                                             CancelToken? cancel = null, RenderOptions? options = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+        PageBoxNative box = Box.ToNative();
+        RenderParams p = default;
+        Native.lp_render_params_init(ref p);
+        int height = Native.lp_region_matrix(ref box, x0, y0, x1, y1, width, p.matrix);
+        if (height <= 0) throw new ArgumentException("The region is empty.");
+        return Draw(ref p, width, height, background, cancel, options);
+    }
+
+    private unsafe RenderedImage Draw(ref RenderParams p, int width, int height, uint background, CancelToken? cancel,
+                                      RenderOptions? options)
+    {
+        byte[] px = new byte[checked(width * height * 4)];
+        Render(px, width, height, width * 4, ref p, background, cancel, options, PixelFormat.Rgba8);
+        return new RenderedImage(width, height, px);
+    }
+
+    /// <summary>
+    /// Draws the page into caller memory: <paramref name="rgba"/> holds <paramref name="height"/> rows of
+    /// <paramref name="stride"/> bytes, 4 per pixel (by default RGBA, straight alpha; see <paramref name="format"/>).
+    /// <paramref name="matrix"/> maps page units to pixels: x' = a x + c y + e, y' = b x + d y + f, given as
+    /// { a, b, c, d, e, f }. With a <paramref name="background"/> of alpha 0 the buffer's pixels are the backdrop and must
+    /// be opaque.
+    /// </summary>
+    public unsafe void Render(Span<byte> rgba, int width, int height, int stride, ReadOnlySpan<double> matrix,
+                              uint background = 0xFFFFFFFF, CancelToken? cancel = null, RenderOptions? options = null,
+                              PixelFormat format = PixelFormat.Rgba8)
+    {
+        if (matrix.Length != 6) throw new ArgumentException("The matrix has six numbers.", nameof(matrix));
+        if (format < PixelFormat.Native || format > PixelFormat.Bgra8) throw new ArgumentOutOfRangeException(nameof(format));
+        RenderParams p = default;
+        Native.lp_render_params_init(ref p);
+        for (int i = 0; i < 6; ++i) p.matrix[i] = matrix[i];
+        Render(rgba, width, height, stride, ref p, background, cancel, options, format);
+    }
+
+    private unsafe void Render(Span<byte> rgba, int width, int height, int stride, ref RenderParams p, uint background,
+                               CancelToken? cancel, RenderOptions? options, PixelFormat format)
+    {
+        if (width < 1 || height < 1 || stride < width * 4 || stride % 4 != 0 ||
+            (long)stride * (height - 1) + width * 4 > rgba.Length)
+            throw new ArgumentException("The buffer is too small for the bitmap.");
+        p.background = background;
+        if (options is not null)
+        {
+            p.threads = options.Threads;
+            p.thin_lines = options.ThinLines ? 1 : 0;
+            p.look = (uint)options.Look;
+            p.paper = options.Paper;
+            p.text_darken = options.TextDarken;
+            p.contrast = options.Contrast;
+            p.levels = options.Levels;
+            p.dither = (int)options.Dither;
+            p.dither_x = options.DitherX;
+            p.dither_y = options.DitherY;
+            p.night_images = (int)options.NightImages;
+            p.scan_bold = options.ScanBold;
+        }
+        fixed (byte* px = rgba)
+        {
+            var bm = new BitmapNative { pixels = (IntPtr)px, width = width, height = height, stride = (nuint)stride, format = (int)format };
+            using var c = new CancelRef(cancel);
+            using var layers = new SafeRef(options?.Layers?.Handle);
+            p.cancel = c.Pointer;
+            p.layers = layers.Pointer;
+            LaminaException.Check(Native.lp_page_render(Handle, ref p, ref bm));
+        }
+    }
+
+    /// <summary>The page's text. It outlives the page.</summary>
+    /// <exception cref="LaminaException">The page was loaded without text (<see cref="Status.Unsupported"/>).</exception>
+    public PdfText Text()
+    {
+        LaminaException.Check(Native.lp_page_text(Handle, out TextHandle t));
+        return new PdfText(t);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => Handle.Dispose();
+}
+
+/// <summary>
+/// A page's text in reading order, with its characters, blocks and exports. Characters are indexed from 0;
+/// ranges (index, count) are the same ones search results and chunks refer to.
+/// </summary>
+public sealed class PdfText : IDisposable
+{
+    internal readonly TextHandle Handle;
+
+    internal PdfText(TextHandle handle) => Handle = handle;
+
+    /// <summary>Characters, including the spaces and line breaks the layout adds.</summary>
+    public int Count => Native.lp_text_count(Handle);
+
+    /// <summary>All the text: lines joined by "\n", blocks separated by an empty line.</summary>
+    public override string ToString() => Range(0, Count);
+
+    /// <summary>The characters [index, index + count) as they are.</summary>
+    public unsafe string Range(int index, int count) => Native.ReadString((b, n) => Native.lp_text_utf8(Handle, index, count, b, n));
+
+    /// <summary>The characters [index, index + count) as running text: lines joined with spaces, hyphenated words joined.</summary>
+    public unsafe string Plain(int index, int count) => Native.ReadString((b, n) => Native.lp_text_plain(Handle, index, count, b, n));
+
+    /// <summary>The page as Markdown: headings, lists, emphasis and tables.</summary>
+    /// <param name="headersFooters">Include running headers and footers.</param>
+    public unsafe string Markdown(bool headersFooters = false) =>
+        Native.ReadString((b, n) => Native.lp_text_markdown(Handle, headersFooters ? 1u : 0u, b, n));
+
+    /// <summary>The page's blocks as JSON: kinds, boxes, character ranges, font sizes and text.</summary>
+    public unsafe string Json() => Native.ReadString((b, n) => Native.lp_text_json(Handle, b, n));
+
+    /// <summary>A character.</summary>
+    public TextChar Char(int index)
+    {
+        TextCharNative c = default;
+        Native.lp_text_char_init(ref c);
+        LaminaException.Check(Native.lp_text_get_char(Handle, index, ref c));
+        QuadNative q = c.quad;
+        return new TextChar((int)c.code_point, [q.x0, q.y0, q.x1, q.y1, q.x2, q.y2, q.x3, q.y3], c.font_size, c.line, c.block,
+                            (c.flags & 2) != 0, (c.flags & 1) != 0) { Font = c.font, Mcid = c.mcid };
+    }
+
+    /// <summary>The blocks in reading order.</summary>
+    public IReadOnlyList<TextBlock> Blocks()
+    {
+        int n = Native.lp_text_block_count(Handle);
+        var list = new List<TextBlock>(n);
+        for (int i = 0; i < n; ++i)
+        {
+            TextBlockNative b = default;
+            Native.lp_text_block_init(ref b);
+            LaminaException.Check(Native.lp_text_get_block(Handle, i, ref b));
+            list.Add(new TextBlock((BlockKind)b.kind, b.level, b.first, b.count, b.x0, b.y0, b.x1, b.y1, b.font_size,
+                                   b.bold != 0, b.italic != 0, b.table, b.row, b.col)
+                     { Element = b.element, RightToLeft = b.rtl != 0 });
+        }
+        return list;
+    }
+
+    /// <summary>The character at page point (<paramref name="x"/>, <paramref name="y"/>), else the nearest within
+    /// <paramref name="tolerance"/> page units; null when none.</summary>
+    public int? Hit(double x, double y, double tolerance = 0)
+    {
+        int i = Native.lp_text_hit(Handle, x, y, tolerance);
+        return i < 0 ? null : i;
+    }
+
+    /// <summary>The word around character <paramref name="index"/>; null when it is not in a word.</summary>
+    public (int Index, int Count)? Word(int index)
+    {
+        int n = Native.lp_text_word(Handle, index, out int first);
+        return n > 0 ? (first, n) : null;
+    }
+
+    /// <summary>Quads covering the characters [index, index + count): one per line, or one per piece of a line where
+    /// right-to-left and left-to-right text mix.</summary>
+    public unsafe IReadOnlyList<Quad> Selection(int index, int count)
+    {
+        int n = Native.lp_text_selection(Handle, index, count, null, 0);
+        while (true)
+        {
+            if (n <= 0) return [];
+            var buf = new QuadNative[n];
+            int again;
+            fixed (QuadNative* p = buf) again = Native.lp_text_selection(Handle, index, count, p, n);
+            if (again > n) { n = again; continue; }
+            var list = new Quad[again];
+            for (int i = 0; i < again; ++i) list[i] = Quad.From(buf[i]);
+            return list;
+        }
+    }
+
+    /// <summary>A font of the page's text, by <see cref="TextChar.Font"/>; null when out of range.</summary>
+    public TextFont? Font(int font)
+    {
+        IntPtr name = Native.lp_text_font(Handle, font, out uint style);
+        return name == IntPtr.Zero ? null : new TextFont(Native.Utf8(name) ?? "", (FontStyle)style);
+    }
+
+    /// <summary>The next run of characters with marked-content id <paramref name="mcid"/> (<see cref="StructItem.Mcid"/>)
+    /// at or after <paramref name="start"/>; null when none.</summary>
+    public (int Index, int Count)? FindMarkedContent(int mcid, int start = 0) =>
+        Native.lp_text_find_mcid(Handle, mcid, start, out int first, out int count) != 0 ? (first, count) : null;
+
+    /// <summary>The first match of <paramref name="query"/> at or after character <paramref name="start"/>; null when none.</summary>
+    public (int Index, int Count)? Find(string query, SearchOptions? options = null, int start = 0)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        SearchOptionsNative o = (options ?? new SearchOptions()).ToNative();
+        return Native.lp_text_find(Handle, query, ref o, start, out int index, out int count) != 0 ? (index, count) : null;
+    }
+
+    /// <summary>The text around [index, index + count) on its line, about <paramref name="context"/> characters on each
+    /// side, and where the range is in it (UTF-16 code units).</summary>
+    public unsafe (string Snippet, int Offset, int Length) Snippet(int index, int count, int context = 60)
+    {
+        int off = 0, len = 0;
+        nuint n = Native.lp_text_snippet(Handle, index, count, context, null, 0, out _, out _);
+        byte[] buf = new byte[(int)n + 1];
+        fixed (byte* p = buf) Native.lp_text_snippet(Handle, index, count, context, p, n + 1, out off, out len);
+        var utf8 = System.Text.Encoding.UTF8;
+        var bytes = new ReadOnlySpan<byte>(buf, 0, (int)n);
+        off = Math.Clamp(off, 0, (int)n);
+        len = Math.Clamp(len, 0, (int)n - off);
+        return (utf8.GetString(bytes), utf8.GetCharCount(bytes[..off]), utf8.GetCharCount(bytes.Slice(off, len)));
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => Handle.Dispose();
+}

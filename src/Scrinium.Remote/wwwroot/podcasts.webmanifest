@@ -1,0 +1,17 @@
+{
+  "id": "/podcasts",
+  "name": "Scrinium Podcasts",
+  "short_name": "Podcasts",
+  "description": "Escucha tus podcasts y el audio de vídeos de YouTube desde Scrinium Server.",
+  "lang": "es",
+  "start_url": "/podcasts",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b7a8f",
+  "icons": [
+    { "src": "/podcasts-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/podcasts-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/podcasts-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

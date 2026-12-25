@@ -1,0 +1,45 @@
+From 8f1f1e3d6a632861f9bfaea6d17d4936ab0f467f Mon Sep 17 00:00:00 2001
+From: "J.A. Nache" <>
+Date: Mon, 21 Dec 2026 21:59:31 +0100
+Subject: [PATCH] Content: inline image data length checked without overflow
+
+---
+ core/content/interpreter.cpp | 11 ++++++-----
+ tests/test_render.cpp        |  2 ++
+ 2 files changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/core/content/interpreter.cpp b/core/content/interpreter.cpp
+index cb9d486..8afa6ef 100644
+--- a/core/content/interpreter.cpp
++++ b/core/content/interpreter.cpp
+@@ -1754,11 +1754,12 @@ private:
+             bpc = 1;
+         }
+         const uint8_t* stop = nullptr;
+-        if (!filtered && w > 0 && h > 0) {
+-            size_t len = size_t(h) * size_t((w * comps * bpc + 7) / 8);
+-            const uint8_t* e = q + len;
+-            Parser chk{e, end, &tmp_};
+-            if (e <= end && chk.keyword("EI")) stop = chk.p;
++        if (!filtered && w > 0 && h > 0 && w <= (int64_t(1) << 31) && bpc > 0 && bpc <= 32) {
++            const uint64_t row = (uint64_t(w) * uint64_t(comps) * uint64_t(bpc) + 7) / 8;
++            if (q <= end && uint64_t(h) <= uint64_t(end - q) / row) {
++                Parser chk{q + size_t(uint64_t(h) * row), end, &tmp_};
++                if (chk.keyword("EI")) stop = chk.p;
++            }
+         }
+         const uint8_t* dataEnd = stop ? stop - 2 : nullptr;
+         if (!stop) {
+diff --git a/tests/test_render.cpp b/tests/test_render.cpp
+index fceba88..1022010 100644
+--- a/tests/test_render.cpp
++++ b/tests/test_render.cpp
+@@ -424,6 +424,8 @@ TEST_CASE("render: hostile content streams") {
+         "0 0 0 0 0 0 cm 0 g 0 0 100 100 re f",
+         "BT /F9 12 Tf (no font) Tj ET /X9 Do /Sh9 sh /GS9 gs",
+         "BI /W 100000 /H 100000 /CS /RGB /BPC 8 ID \x01\x02 EI",
++        "BI /W 1000000000000000 /H 1000000000000000 /CS /CMYK /BPC 1000000000000000 ID \x01\x02 EI",
++        "BI /W 4294967296 /H 4294967297 /CS /RGB /BPC 16 ID \x01\x02 EI 0 g 0 0 1 1 re f",
+         "[ [ [ [ ( << >> ) ] ] 0 g",
+         "10 10 m 20 20 l 30 c v y W* n f B b* S s",
+         "1 0 0 rg 0 0 100 100 re f 0 w 1e-30 0 0 1e-30 0 0 cm 0 0 1 1 re S",

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The OCR application, for Windows and the Mac: a window over the library Scrinium also uses (src/Scrinium.Ocr). Without anything of Scrinium.
+       net10.0 is the Mac's; on Windows it is built too, only to know that it compiles. -->
+  <Import Project="AppName.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Scrinium.Ocr.App</RootNamespace>
+    <AssemblyName>$(OcrAppName)</AssemblyName>
+    <Product>$(OcrAppName)</Product>
+    <AssemblyTitle>$(OcrAppName)</AssemblyTitle>
+    <Company>rfog</Company>
+    <Version>$(OcrAppVersion)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The versions of Scrinium for Mac -->
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scrinium.Ocr\Scrinium.Ocr.csproj" />
+    <ProjectReference Include="..\Scrinium.Ocr.Windows\Scrinium.Ocr.Windows.csproj" Condition="$(TargetFramework.Contains('windows'))" />
+    <ProjectReference Include="..\..\Mac\src\Scrinium.Ocr.Mac\Scrinium.Ocr.Mac.csproj" Condition="!$(TargetFramework.Contains('windows'))" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\app.png" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Scrinium: captura de región
+Comment=Captura una zona de la pantalla al Inbox
+Exec=scrinium-captura-region
+Icon=camera-photo
+Terminal=false
+Categories=Utility;

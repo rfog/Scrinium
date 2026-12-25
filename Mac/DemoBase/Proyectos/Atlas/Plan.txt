@@ -1,0 +1,4 @@
+Proyecto ficticio Atlas
+
+Este texto permite comparar una búsqueda limitada a una carpeta con una búsqueda global.
+La palabra lucerna no aparece aquí de forma deliberada.

@@ -1,0 +1,23 @@
+/* Scrinium: highlight colours in pdf.js' toolbar and the bar for touch screens (see scrinium-select.js) */
+#aqHighlightButtons { display: inline-flex !important; align-items: center; gap: 4px; padding: 0 8px; height: 100%; }
+.aqDot { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid rgba(0,0,0,.35); cursor: pointer; flex: none; }
+.aqDot:hover { outline: 2px solid rgba(0,0,0,.35); }
+#aqSelBar { position: fixed; left: 50%; top: calc(44px + env(safe-area-inset-top, 0px)); /* not at the bottom: Android opens its own search sheet there when text is selected */ transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); z-index: 99998; display: none; align-items: center; gap: 12px;
+  padding: 8px 14px; border-radius: 26px; background: #323232; box-shadow: 0 2px 12px rgba(0,0,0,.4); }
+#aqSelBar.on { display: flex; }
+#aqSelBar .aqDot { width: 34px; height: 34px; border-color: rgba(255,255,255,.6); }
+#aqSelBar .aqBarMark { min-width: 34px; height: 34px; border-radius: 17px; border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; font: 600 15px system-ui, sans-serif; }
+#aqSelBar .aqBarMark.u { text-decoration: underline; }
+#aqSelBar .aqBarMark.s { text-decoration: line-through; }
+/* The toolbar must never be wider than the screen. With the dots and pdf.js's print and save buttons (shown from 750 px) it needs about 900 px in Spanish, and a
+   wider page makes iOS lay the whole viewer out wider than the screen at the same scale: the right end of the toolbar, the undo bar and the right of the pages
+   end up off screen, and after deleting a highlight the viewer stopped answering (seen on an iPad and on Android, 30/11/2026). So the dots only where there
+   is room (a touch screen has the bar that appears with the selection), print and save stay in the » menu up to 900 px, and whatever still does not fit is
+   clipped, not added to the width of the page (clip, unlike hidden, leaves the panels that drop from the buttons visible) */
+@media (max-width: 1000px), (pointer: coarse) { #aqHighlightButtons { display: none !important; } }
+@media (max-width: 900px) {
+  #outerContainer #toolbarViewerRight .hiddenMediumView { display: none !important; }
+  #outerContainer .visibleMediumView:not(.hidden, [hidden]) { display: inline-block !important; } /* their twins in the » menu, as pdf.js does below 750 */
+}
+#toolbarContainer, #toolbarViewer { overflow-x: clip; }
+#toolbarContainer #toolbarViewer #toolbarViewerMiddle { flex-shrink: 1; min-width: 0; overflow-x: clip; } /* if something still has to give, the zoom box, not the annotating tools */

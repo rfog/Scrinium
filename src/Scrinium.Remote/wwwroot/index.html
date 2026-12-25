@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b7a8f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Scrinium</title>
+<!-- Installable as an app: the manifest (Android, Chrome, Edge) and the home-screen tags of the iPhone and iPad -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scrinium">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<section id="login" hidden>
+  <form id="loginForm">
+    <h1>Scrinium</h1>
+    <p id="loginNote"></p>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+    <button type="submit" class="primary">Entrar</button>
+    <p id="loginError" class="error"></p>
+  </form>
+</section>
+
+<!--
+  The app is four places, one at a time, reached from the bar at the bottom of a phone (a column on the left of a tablet or a computer):
+  Buscar (search and read), Inbox (what has arrived, and adding to it), Preguntar (ask your documents) and Más (account and what this server offers), and ways out to
+  the reader of /lector and the podcasts. A document opens over the screen on a phone or a tablet upright, beside the list on a computer, and on a tablet on its side
+  beside the list with the column of places stepping aside while it is open (app.css, the same as the reader).
+-->
+<section id="app" hidden>
+  <nav id="nav" aria-label="Secciones">
+    <div class="brand" aria-hidden="true">Scrinium</div>
+    <button type="button" class="tab" data-view="search" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+      <span>Buscar</span>
+    </button>
+    <button type="button" class="tab" data-view="inbox" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2.2-7h11.6L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>
+      <span>Inbox</span><b id="inboxCount" class="badge" hidden></b>
+    </button>
+    <button type="button" class="tab" data-view="reader" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="1.4"/><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/></svg>
+      <span>Lector</span>
+    </button>
+    <button type="button" class="tab" data-view="podcasts" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
+      <span>Podcasts</span>
+    </button>
+    <button type="button" class="tab" data-view="ask" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>
+      <span>Preguntar</span>
+    </button>
+    <button type="button" class="tab" data-view="more">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>Más</span>
+    </button>
+  </nav>
+
+  <div id="stage">
+    <!-- On a tablet on its side with a document open the places step aside: this, above the list, closes the document and brings them back (app.css) -->
+    <button id="listBack" type="button" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver</button>
+    <p id="offlineBanner" class="banner" role="status" hidden>Sin conexión con Scrinium: esto es lo último que viste, guardado en este dispositivo.</p>
+    <p id="shareMsg" class="banner" role="status" hidden></p>
+
+    <!-- BUSCAR -->
+    <section id="view-search" class="view">
+      <div class="viewbar">
+        <form id="searchForm">
+          <input id="query" type="search" placeholder="Buscar en documentos y artículos" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+          <button id="filtersToggle" type="button" aria-expanded="false" aria-controls="filters">Filtros<span id="filtersCount" hidden></span></button>
+          <button type="submit" class="primary">Buscar</button>
+        </form>
+      </div>
+      <!-- A column beside the results where there is room; elsewhere it opens under the box (app.css) -->
+      <aside id="filters" aria-label="Filtros de la búsqueda">
+        <label class="check"><input type="checkbox" id="namesOnly"> <span>Solo en los nombres de fichero</span></label>
+        <div class="filterHead"><h3 class="sub">Dónde buscar</h3><button type="button" id="basesAll" class="link">Todo</button><button type="button" id="basesNone" class="link">Nada</button></div>
+        <div id="bases"></div>
+        <h3 class="sub">Limitar a</h3>
+        <label class="field"><span>Tipo</span><select id="typeFilter">
+          <option value="">Cualquiera</option>
+          <option value="pdf">PDF</option>
+          <option value="md,markdown,txt,log,rtf">Notas y textos</option>
+          <option value="doc,docx,odt">Documentos de Word</option>
+          <option value="xls,xlsx,ods,csv">Hojas de cálculo</option>
+          <option value="ppt,pptx,odp">Presentaciones</option>
+          <option value="epub,mobi,azw3,cbz,cbr">Libros y cómics</option>
+          <option value="html,htm,mht,mhtml,webarchive">Páginas web</option>
+          <option value="png,jpg,jpeg,gif,webp,heic,heif,tif,tiff,bmp,svg">Imágenes</option>
+          <option value="m4a,mp3,wav,ogg,opus,aac,flac,mp4,mov,mkv,webm">Audio y vídeo</option>
+        </select></label>
+        <label class="field"><span>Modificado</span><select id="daysFilter">
+          <option value="">Cuando sea</option>
+          <option value="7">La última semana</option>
+          <option value="31">El último mes</option>
+          <option value="365">El último año</option>
+          <option value="1826">Los últimos cinco años</option>
+        </select></label>
+        <label class="field"><span>Orden</span><select id="orderFilter">
+          <option value="">Más relevantes</option>
+          <option value="date">Más recientes</option>
+          <option value="name">Por nombre</option>
+        </select></label>
+        <button type="button" id="filtersClear" class="link" hidden>Quitar los filtros</button>
+        <div id="savedSearches" hidden><h3 class="sub">Búsquedas guardadas</h3><div id="savedList"></div></div>
+      </aside>
+      <div id="results">
+        <p id="scopeChip" hidden><span id="scopeName"></span> <button type="button" id="scopeClear" class="link">Quitar</button></p>
+        <p id="summary" class="lead">Escribe lo que buscas. Sirven «frases entre comillas», OR, -excluir y campo:valor.</p>
+        <section id="articles" hidden>
+          <div class="articlesHead"><h3 class="sub">Artículos del lector</h3><a id="articlesAll" hidden></a></div>
+          <ul id="articleList" class="items"></ul>
+        </section>
+        <h3 id="docsHead" class="sub" hidden>Documentos</h3>
+        <ul id="list"></ul>
+        <button id="more" type="button" hidden>Mostrar más</button>
+      </div>
+    </section>
+
+    <!-- INBOX -->
+    <section id="view-inbox" class="view" hidden>
+      <header class="inboxHead">
+        <div><h2>Inbox</h2><span id="inboxTotal" class="muted"></span></div>
+        <button type="button" id="selectToggle" class="pillButton" hidden>Seleccionar</button>
+        <button type="button" id="addToggle" class="roundButton" aria-label="Añadir al Inbox" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </header>
+      <div id="addBar" class="chips" role="toolbar" aria-label="Añadir al Inbox" hidden>
+        <button type="button" class="chip" data-add="uploadBox" hidden>Subir ficheros</button>
+        <button type="button" class="chip" data-add="noteBox" hidden>Nota</button>
+        <button type="button" class="chip" data-add="voiceBox" hidden>Voz</button>
+        <button type="button" class="chip" data-add="inkBox" hidden>A mano</button>
+        <button type="button" class="chip" data-add="captureBox" hidden>Página web</button>
+      </div>
+
+      <div id="uploadBox" class="panel" hidden>
+        <div class="panelhead"><h3>Subir ficheros</h3><button type="button" class="link" data-close>Cerrar</button></div>
+        <form id="uploadForm">
+          <input id="uploadFiles" type="file" multiple required>
+          <button type="submit" class="primary">Subir</button>
+        </form>
+        <p id="uploadMsg" class="hint" aria-live="polite"></p>
+      </div>
+
+      <div id="noteBox" class="panel" hidden>
+        <div class="panelhead"><h3>Nota rápida</h3><button type="button" class="link" data-close>Cerrar</button></div>
+        <form id="noteForm">
+          <input id="noteTitle" type="text" placeholder="Título (opcional)" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
+          <textarea id="noteText" rows="6" placeholder="Escribe o dicta (el micrófono del teclado)…" autocapitalize="sentences" spellcheck="true" required></textarea>
+          <div class="row">
+            <button type="submit" class="primary">Guardar en el Inbox</button>
+            <button id="noteClear" type="button" class="link">Borrar</button>
+          </div>
+        </form>
+        <p id="noteMsg" class="hint" aria-live="polite"></p>
+      </div>
+
+      <div id="voiceBox" class="panel" hidden>
+        <div class="panelhead"><h3>Nota de voz</h3><button type="button" class="link" data-close>Cerrar</button></div>
+        <p id="voiceUnsupported" class="hint" hidden>Para grabar desde la página hace falta la conexión segura (HTTPS): quien administre el servidor la activa con «scrinium-server cert» y «Https» en su configuración. Mientras tanto, graba con la app de notas de voz del teléfono y mándala con «Subir ficheros».</p>
+        <div id="voiceControls" class="inkrow">
+          <button id="voiceRecord" type="button">● Grabar</button>
+          <button id="voicePause" type="button" hidden>Pausar</button>
+          <span id="voiceTime" class="timer">0:00</span>
+        </div>
+        <audio id="voicePlayer" controls hidden></audio>
+        <div id="voiceDone" class="inkrow" hidden><button id="voiceSave" type="button" class="primary">Guardar en el Inbox</button><button id="voiceDiscard" type="button" class="link">Descartar</button></div>
+        <p id="voiceMsg" class="hint" aria-live="polite"></p>
+      </div>
+
+      <div id="inkBox" class="panel" hidden>
+        <div class="panelhead"><h3>Nota a mano</h3><button type="button" class="link" data-close>Cerrar</button></div>
+        <div class="inkbar">
+          <button type="button" class="swatch black on" data-color="#1d1d1f" aria-label="Tinta negra"><span></span></button>
+          <button type="button" class="swatch blue" data-color="#1e66d0" aria-label="Tinta azul"><span></span></button>
+          <button type="button" class="swatch red" data-color="#d92b2b" aria-label="Tinta roja"><span></span></button>
+          <button id="inkUndo" type="button" disabled>Deshacer trazo</button>
+          <button id="inkClear" type="button" class="link" disabled>Borrar</button>
+        </div>
+        <canvas id="inkCanvas" aria-label="Hoja para escribir a mano"></canvas>
+        <div class="row inkrow"><button id="inkSave" type="button" class="primary" disabled>Guardar en el Inbox</button><span id="inkMsg" class="hint" aria-live="polite"></span></div>
+      </div>
+
+      <div id="captureBox" class="panel" hidden>
+        <div class="panelhead"><h3>Capturar una página web</h3><button type="button" class="link" data-close>Cerrar</button></div>
+        <form id="captureForm">
+          <input id="captureUrl" type="url" placeholder="https://…" autocomplete="off" autocapitalize="none" enterkeyhint="go" required>
+          <button type="submit" class="primary">Capturar al Inbox</button>
+        </form>
+        <p id="captureMsg" class="hint" aria-live="polite"></p>
+      </div>
+
+      <div id="inboxSection">
+        <p id="inboxMsg" class="hint" aria-live="polite"></p>
+        <ul id="inboxList" class="items"></ul>
+        <div id="selectBar" class="selectbar" role="toolbar" aria-label="Con los seleccionados" hidden>
+          <span id="selectCount">0 seleccionados</span>
+          <button type="button" id="selectAll" class="link">Todos</button>
+          <button type="button" id="selectTrash" class="danger">Papelera</button>
+          <button type="button" id="selectMove">Mover…</button>
+          <button type="button" id="selectArchive" class="primary" hidden>Archivar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREGUNTAR -->
+    <section id="view-ask" class="view" hidden>
+      <h2>Pregunta a tus documentos</h2>
+      <p class="lead">Se busca por las palabras y por el significado, y se responde solo con lo que dicen tus documentos y artículos, citando cada uno.</p>
+      <form id="askForm">
+        <textarea id="askQuestion" rows="4" maxlength="2000" placeholder="¿Qué dice mi contrato de alquiler sobre la fianza?" autocapitalize="sentences" spellcheck="true" required></textarea>
+        <button type="submit" class="primary">Preguntar</button>
+      </form>
+      <p id="askMsg" class="hint" aria-live="polite"></p>
+      <div id="askAnswer" class="answer" hidden></div>
+      <ol id="askSources" class="sources" hidden></ol>
+      <details id="askSetup">
+        <summary>Qué entra en la búsqueda por significado</summary>
+        <p id="askStatus" class="hint"></p>
+        <p class="lead">Las bases tienen que estar indexadas: se usa el texto de su índice. Lo que marques se prepara en el servidor, poco a poco y empezando por lo más nuevo; mientras tanto se sigue buscando por palabras.</p>
+        <div id="askBases" class="checks"></div>
+        <label class="check"><input type="checkbox" id="askInbox"> El Inbox</label>
+        <label>Artículos del lector
+          <select id="askReader"><option value="all">Todos</option><option value="favorites">Solo los favoritos</option><option value="none">Ninguno</option></select>
+        </label>
+        <button type="button" id="askSave">Guardar</button>
+        <p id="askSetupMsg" class="hint" aria-live="polite"></p>
+      </details>
+    </section>
+
+    <!-- MÁS -->
+    <section id="view-more" class="view" hidden>
+      <h2>Más</h2>
+      <h3 class="sub">Este servidor ofrece</h3>
+      <ul id="caps" class="caps"></ul>
+      <h3 class="sub">Cuenta</h3>
+      <div class="stack">
+        <a class="button" href="/compartir">Enviar páginas al Inbox desde cualquier navegador</a>
+        <button id="logout" type="button">Salir</button>
+      </div>
+      <p class="hint">Para tenerlo como una app: en el menú del navegador, «Instalar aplicación» o «Añadir a la pantalla de inicio». Sin conexión se ve lo último que has abierto.</p>
+    </section>
+
+    <!-- A document, over the screen on a phone and beside the list where there is room -->
+    <article id="preview" class="detail" hidden>
+      <div class="bar">
+        <button id="back" type="button" class="back" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver</button>
+        <strong id="previewName"></strong>
+        <span id="count"></span>
+        <button id="prev" type="button" aria-label="Coincidencia anterior">▲</button>
+        <button id="next" type="button" aria-label="Coincidencia siguiente">▼</button>
+        <a id="download" class="button" hidden>Descargar</a>
+        <a id="fullPdf" class="button" target="_blank" rel="noopener" title="Pantalla completa" aria-label="Ver el PDF a pantalla completa" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></a>
+        <button id="readAloud" type="button" hidden title="Leer en voz alta con las voces de este dispositivo">Escuchar</button>
+      </div>
+      <div id="partTabs" role="group" aria-label="Qué se ve" hidden></div>
+      <div id="docBody">
+      <div id="jobActions" class="actions" hidden></div>
+      <p id="jobMsg" class="hint" aria-live="polite" hidden></p>
+      <!-- A question about this document alone: its text goes to the model, with no search -->
+      <form id="docAskForm" hidden>
+        <textarea id="docAskQuestion" rows="3" maxlength="2000" placeholder="¿Qué dice este documento sobre…?" autocapitalize="sentences" spellcheck="true" required></textarea>
+        <label class="check"><input id="docAskOnline" type="checkbox"> <span id="docAskOnlineLabel">Usar el modelo online</span></label>
+        <button type="submit" class="primary">Preguntar</button>
+      </form>
+      <p id="docAskMsg" class="hint" aria-live="polite"></p>
+      <div id="docAskAnswer" class="answer" hidden></div>
+      <pre id="text"></pre>
+      <!-- A Markdown note with its style. Sandboxed with no scripts; pop-ups so its links (which open apart) work, and they leave the sandbox because a web page breaks inside one -->
+      <iframe id="mdFrame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Nota" hidden></iframe>
+      </div>
+      <!-- A document of the Inbox: where things like it usually go, and what to do with it; the next one comes up by itself -->
+      <div id="triage" hidden>
+        <div id="suggested" class="chips" aria-label="Carpetas sugeridas"></div>
+        <div class="triageRow">
+          <button id="trashButton" type="button" class="danger">Papelera</button>
+          <button id="moveButton" type="button">Mover…</button>
+          <button id="moreButton" type="button">Más</button>
+          <button id="archiveButton" type="button" class="primary">Archivar</button>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Deshacer</button></div>
+
+<dialog id="moreDialog">
+  <h2 id="moreTitle" tabindex="-1" autofocus></h2>
+  <p id="moreName" class="muted"></p>
+  <div id="moreList"></div>
+  <div class="row"><button type="button" id="moreClose">Cancelar</button></div>
+</dialog>
+
+<dialog id="moveDialog">
+  <form method="dialog">
+    <h2 id="moveTitle" tabindex="-1" autofocus>Mover a…</h2>
+    <input id="folderQuery" type="search" placeholder="Buscar una carpeta por su nombre" autocomplete="off" enterkeyhint="search">
+    <p id="folderMsg" aria-live="polite"></p>
+    <ul id="folderList" class="folders"></ul>
+    <div class="row"><button value="cancel">Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="renameDialog">
+  <form id="renameForm">
+    <h2>Cambiar nombre</h2>
+    <label class="field"><span id="renameExt"></span><input id="renameInput" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required></label>
+    <p id="renameMsg" aria-live="polite"></p>
+    <div class="row"><button type="submit" class="primary">Guardar</button><button id="renameCancel" type="button" class="link">Cancelar</button></div>
+  </form>
+</dialog>
+<script src="/speak.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

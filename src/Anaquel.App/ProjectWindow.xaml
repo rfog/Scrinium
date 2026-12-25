@@ -1,0 +1,167 @@
+<Window x:Class="Anaquel.ProjectWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:local="clr-namespace:Anaquel"
+        Title="Documentalista" Width="1240" Height="800" MinWidth="860" MinHeight="520" WindowStartupLocation="CenterScreen" ShowInTaskbar="True">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource AnaquelDivider}" Background="{DynamicResource AnaquelChrome}" Padding="10,4">
+            <DockPanel MinHeight="28">
+                <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Parar" Padding="12,2" Visibility="Collapsed"/>
+                <ProgressBar x:Name="Busy" DockPanel.Dock="Right" IsIndeterminate="True" Width="120" Height="4" Margin="10,0" Visibility="Collapsed" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusText" Foreground="Gray" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+        <Grid Margin="12,10,12,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="440" MinWidth="320"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*" MinWidth="380"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- What to look for, and where -->
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Buscar en" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox x:Name="AllBasesBox" Content="Todas las bases y el Inbox" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource AnaquelDivider}" Margin="0,6,0,0">
+                    <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="BasesPanel" Margin="8,4"/>
+                    </ScrollViewer>
+                </Border>
+                <TextBox x:Name="InstructionsBox" Grid.Row="2" Margin="0,10,0,0" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" MaxHeight="90" VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="Instrucciones" materialDesign:HintAssist.Hint="Instrucciones (opcional): qué te interesa y qué no"/>
+                <StackPanel Grid.Row="3">
+                <DockPanel Margin="0,10,0,0">
+                <TextBlock DockPanel.Dock="Left" Text="Ideas" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,19,0"/>
+                <TextBox x:Name="IdeasBox" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="Ideas que deben estar todas" materialDesign:HintAssist.Hint="Si trata de varias cosas a la vez: una por línea"
+                         ToolTip="Para lo que trata de dos o tres cosas a la vez, como Verne y España. Una idea en cada línea, la principal primero, con sus palabras en cualquier idioma separadas por comas («España, español, Spain, Spanish, Espagne»). Lo que hable de todas a la vez sale en un grupo aparte, «Lo central», y los temas solo traen documentos que hablen de la primera. Si está vacío, decide el asunto"/>
+                </DockPanel>
+                <DockPanel Margin="0,10,0,0">
+                <TextBlock DockPanel.Dock="Left" Text="Asunto" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox x:Name="SubjectBox" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="90" VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="Palabras del asunto" materialDesign:HintAssist.Hint="De qué trata todo: palabras separadas por comas"
+                         ToolTip="Las palabras que nombran aquello de lo que escribes, en cualquier idioma («jenever, genever, Schiedam»). Un documento solo sale si tiene alguna de ellas cerca de las palabras de un tema. Si está vacío, «Proponer» lo rellena; sin ellas, sale cualquier documento con una palabra de un tema. Si has puesto ideas, estas palabras solo ayudan a ordenar"/>
+                </DockPanel>
+                </StackPanel>
+                <DockPanel Grid.Row="4" Margin="0,12,0,4" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="Temas" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Button x:Name="AddTopicButton" DockPanel.Dock="Right" Style="{StaticResource ToolIconButton}" ToolTip="Añadir un tema a mano"><materialDesign:PackIcon Kind="Plus" Width="20" Height="20"/></Button>
+                    <Button x:Name="ProposeButton" DockPanel.Dock="Right" ToolTip="El modelo de IA lee la carpeta del proyecto y propone de qué buscar documentos. Los temas que ya hay no se tocan: solo añade los nuevos, y el asunto si está vacío">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="LightbulbOnOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="ProposeText" Text="Proponer temas" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                </DockPanel>
+                <Border Grid.Row="5" BorderThickness="1" BorderBrush="{DynamicResource AnaquelDivider}">
+                    <Grid>
+                        <TextBlock x:Name="NoTopicsText" Foreground="Gray" TextWrapping="Wrap" Margin="14" TextAlignment="Center" VerticalAlignment="Center"
+                                   Text="Aún no hay temas. Pulsa «Proponer temas» para que la IA los saque de lo que has escrito, o añádelos a mano con +. Podrás corregirlos antes de buscar."/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="TopicsList" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:ProjectTopicRow}">
+                                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AnaquelDivider}" Padding="8,6">
+                                            <DockPanel>
+                                                <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,6,6,0" IsChecked="{Binding Enabled}" ToolTip="Buscar este tema" AutomationProperties.Name="{Binding Title}"/>
+                                                <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource ToolIconButton}" ToolTip="Quitar este tema" Click="OnRemoveTopic"><materialDesign:PackIcon Kind="Close" Width="16" Height="16"/></Button>
+                                                <StackPanel>
+                                                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" FontWeight="SemiBold" materialDesign:HintAssist.Hint="Título del tema"/>
+                                                    <TextBox Text="{Binding Terms, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"
+                                                             materialDesign:HintAssist.Hint="Palabras que buscar, separadas por comas" ToolTip="Palabras o expresiones separadas por comas, en cualquier idioma. Basta con que un documento tenga una; cuantas más tenga juntas, más arriba sale"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+                <DockPanel Grid.Row="6" Margin="0,8,0,0">
+                <Button x:Name="MeaningBasesButton" DockPanel.Dock="Right" Content="Bases…" Padding="10,2" ToolTip="Elegir qué bases prepara el servidor para buscar por el significado, y ver cómo van"/>
+                <CheckBox x:Name="MeaningBox" VerticalAlignment="Center" Content="Buscar también por el significado"
+                          ToolTip="Pregunta además a Scrinium Server, que encuentra documentos que hablan del tema con otras palabras. Solo conoce las bases elegidas con «Bases…». Si no responde, se busca solo por palabras. Nada sale a la nube"/>
+                </DockPanel>
+                <CheckBox x:Name="NewOnlyBox" Grid.Row="7" Margin="0,6,0,0" Content="Solo lo nuevo desde el último informe"
+                          ToolTip="Busca solo en los documentos que han llegado a las bases o han cambiado desde que hiciste el último informe, y sin los que ya has marcado con «Sirve». Antes hay que hacer un informe"/>
+                <Button x:Name="SearchButton" Grid.Row="8" Margin="0,8,0,0" ToolTip="Buscar en las bases elegidas los documentos de cada tema marcado">
+                    <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="Magnify" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Buscar documentos" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- What was found -->
+            <Grid x:Name="ResultsPane" Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="3*"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="2*" MinHeight="90"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="WarningsText" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <TreeView x:Name="ResultsTree" Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource AnaquelDivider}" Foreground="{DynamicResource MaterialDesign.Brush.Foreground}">
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem" BasedOn="{StaticResource MaterialDesignTreeViewItem}">
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                        </Style>
+                    </TreeView.ItemContainerStyle>
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate DataType="{x:Type local:ProjectResultRow}" ItemsSource="{Binding Children}">
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Label}" FontWeight="{Binding Weight}"/>
+                                <TextBlock Text="{Binding Detail}" Foreground="Gray" FontSize="11" Visibility="{Binding DetailVisibility}"/>
+                            </StackPanel>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+                <GridSplitter Grid.Row="2" Height="8" HorizontalAlignment="Stretch" Background="Transparent"/>
+                <Border Grid.Row="3" BorderThickness="1" BorderBrush="{DynamicResource AnaquelDivider}">
+                    <ScrollViewer x:Name="PassageScroll" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="PassageText" Margin="12,8" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                </Border>
+                <TextBlock x:Name="KeysText" Grid.Row="4" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="Teclas:  S  sirve / ya no sirve  ·  D o Supr  descartar y pasar al siguiente  ·  ↑ ↓  cambiar de documento  ·  Intro  ver en Scrinium"/>
+                <WrapPanel Grid.Row="5" Margin="0,8,0,0">
+                    <Button x:Name="ShowButton" Margin="0,0,4,0" ToolTip="Ver el documento en la ventana de Scrinium (doble clic)">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="FileFindOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Ver en Scrinium" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="OpenButton" Margin="0,0,4,0" ToolTip="Abrir el documento con su programa">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="OpenInNew" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Abrir" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="KeepButton" Margin="0,0,4,0" ToolTip="Guardar este documento como fuente del proyecto: queda en la nota «Fuentes», con su enlace y este fragmento. Tecla S">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon x:Name="KeepIcon" Kind="CheckBold" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="KeepText" Text="Sirve" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="DiscardButton" ToolTip="No volver a mostrar este documento en este proyecto (no lo borra). Tecla D o Supr">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="EyeOffOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock x:Name="DiscardText" Text="Descartar" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="NoteButton" Margin="4,0,0,0" ToolTip="Ver en Scrinium la nota con los documentos que has marcado con «Sirve» (Informes/Fuentes.md)">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="NoteTextOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Nota de fuentes" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="ReportButton" Margin="4,0,0,0" ToolTip="El modelo de IA lee los documentos marcados con «Sirve» y escribe un informe nuevo en la carpeta Informes del proyecto: qué dice cada tema, lo que no está en tu borrador y lo que lo contradice, con enlaces a las fuentes. Los informes anteriores no se tocan">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="FileDocumentEditOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Hacer informe" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="AskButton" Margin="4,0,0,0" ToolTip="Hacer una pregunta a la IA solo sobre los documentos marcados con «Sirve»">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="CommentQuestionOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Preguntar a las fuentes" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button x:Name="CloseProjectButton" Margin="4,0,0,0" ToolTip="Has terminado: mueve la carpeta del proyecto, con todo lo que tiene, del Inbox a la carpeta de una base que elijas. Se puede reabrir">
+                        <StackPanel Orientation="Horizontal"><materialDesign:PackIcon Kind="ArchiveArrowDownOutline" Width="18" Height="18" VerticalAlignment="Center"/><TextBlock Text="Cerrar proyecto…" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                </WrapPanel>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

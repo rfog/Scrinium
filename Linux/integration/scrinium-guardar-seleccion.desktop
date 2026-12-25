@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Scrinium: guardar selección
+Comment=Guarda en el Inbox el texto seleccionado
+Exec=scrinium-guardar-seleccion
+Icon=document-save
+Terminal=false
+Categories=Utility;

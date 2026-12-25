@@ -1,0 +1,7 @@
+#!/bin/sh
+# Bound to a KDE shortcut: the text selected on screen goes to the Scrinium Inbox, and a notification says how it went
+if out=$("$HOME/.local/bin/scrinium-core" primary --inbox 2>&1); then
+  notify-send -a Scrinium -i document-save "Selección guardada en el Inbox" "$(basename "${out#*: }")"
+else
+  notify-send -a Scrinium -u critical -i dialog-warning "Scrinium: no se guardó la selección" "$out"
+fi

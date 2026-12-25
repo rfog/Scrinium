@@ -1,0 +1,129 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ScriniumMac</AssemblyName>
+    <RootNamespace>Anaquel.Mac</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.1" />
+    <!-- Native Whisper engines for macOS: CPU and CoreML (the managed part comes with Scrinium.Audio) -->
+    <PackageReference Include="PuppeteerSharp" Version="25.13.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.CoreML" Version="1.9.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Scrinium.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The libraries shared by all the Scrinium apps -->
+    <ProjectReference Include="../../../src/Scrinium.Ocr/Scrinium.Ocr.csproj" />
+    <ProjectReference Include="../Scrinium.Ocr.Mac/Scrinium.Ocr.Mac.csproj" />
+    <ProjectReference Include="../../../src/Scrinium.Search/Scrinium.Search.csproj" />
+    <ProjectReference Include="../../../src/Scrinium.Ai/Scrinium.Ai.csproj" />
+    <ProjectReference Include="../../../src/Scrinium.Feeds/Scrinium.Feeds.csproj" />
+    <ProjectReference Include="../../../src/Scrinium.Audio/Scrinium.Audio.csproj" />
+    <ProjectReference Include="../../../src/Scrinium.Core/Scrinium.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/anaquel-template.png" />
+    <Content Include="Assets/FeedCss/*.css" CopyToOutputDirectory="PreserveNewest" />
+    <!-- pdf.js viewer of Anaquel for Windows (Apache 2.0, LICENSE inside): the PDF preview and the annotator, served by MacPdfJsServer -->
+    <!-- The one copy of pdf.js of the repository (the same one Windows and the server use) -->
+    <Content Include="../../../assets/pdfjs/**/*" Link="pdfjs/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="MacCloudMetadata.swift" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="MacSharedFileAccess.swift" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="MacPasteboardSnapshot.swift" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../scripts/install-audio-tools.sh" Link="scripts/install-audio-tools.sh" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The manual of this version, shown with F1: changing docs/MANUAL.md needs a rebuild -->
+    <EmbeddedResource Include="../../docs/MANUAL.md" LogicalName="Manual.md" />
+  </ItemGroup>
+
+  <!-- The Swift helpers are built for the CPU of the publication and for the oldest macOS the app supports. Without -target, swiftc takes
+       the macOS of the machine that compiles them, and the helpers would not start on any older one. Whisper.net 1.9.1 needs macOS 15. -->
+  <PropertyGroup>
+    <MacMinimumSystemVersion>15.0</MacMinimumSystemVersion>
+    <MacSwiftArchitecture Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64</MacSwiftArchitecture>
+    <MacSwiftArchitecture Condition="'$(MacSwiftArchitecture)' == ''">arm64</MacSwiftArchitecture>
+    <MacSwiftTarget>$(MacSwiftArchitecture)-apple-macos$(MacMinimumSystemVersion)</MacSwiftTarget>
+  </PropertyGroup>
+
+  <Target Name="BuildMacTrashHelper" AfterTargets="Build" Inputs="$(MSBuildProjectDirectory)/MacTrash.swift;$(MSBuildProjectFullPath)" Outputs="$(TargetDir)AnaquelMacTrash" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(TargetDir)" />
+    <PropertyGroup>
+      <MacTrashSwiftModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftTrashModuleCache</MacTrashSwiftModuleCache>
+      <MacTrashSwiftSdkModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftTrashSdkModuleCache</MacTrashSwiftSdkModuleCache>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacTrashSwiftModuleCache);$(MacTrashSwiftSdkModuleCache)" />
+    <Exec Command="/usr/bin/xcrun swiftc -target $(MacSwiftTarget) -module-cache-path &quot;$(MacTrashSwiftModuleCache)&quot; -sdk-module-cache-path &quot;$(MacTrashSwiftSdkModuleCache)&quot; -O -o &quot;$(TargetDir)AnaquelMacTrash&quot; &quot;$(MSBuildProjectDirectory)/MacTrash.swift&quot;" />
+  </Target>
+
+  <Target Name="BuildMacSharedFileAccessHelper" AfterTargets="Build" Inputs="$(MSBuildProjectDirectory)/MacSharedFileAccess.swift;$(MSBuildProjectFullPath)" Outputs="$(TargetDir)AnaquelMacSharedFileAccess" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(TargetDir)" />
+    <PropertyGroup>
+      <MacSharedFileAccessModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftSharedFileAccessModuleCache</MacSharedFileAccessModuleCache>
+      <MacSharedFileAccessSdkModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftSharedFileAccessSdkModuleCache</MacSharedFileAccessSdkModuleCache>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacSharedFileAccessModuleCache);$(MacSharedFileAccessSdkModuleCache)" />
+    <Exec Command="/usr/bin/xcrun swiftc -target $(MacSwiftTarget) -module-cache-path &quot;$(MacSharedFileAccessModuleCache)&quot; -sdk-module-cache-path &quot;$(MacSharedFileAccessSdkModuleCache)&quot; -O -o &quot;$(TargetDir)AnaquelMacSharedFileAccess&quot; &quot;$(MSBuildProjectDirectory)/MacSharedFileAccess.swift&quot;" />
+  </Target>
+
+  <Target Name="BuildMacAudioRecorderHelper" AfterTargets="Build" Inputs="$(MSBuildProjectDirectory)/MacAudioRecorder.swift;$(MSBuildProjectFullPath)" Outputs="$(TargetDir)AnaquelMacAudioRecorder" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(TargetDir)" />
+    <PropertyGroup>
+      <MacAudioRecorderModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftAudioRecorderModuleCache</MacAudioRecorderModuleCache>
+      <MacAudioRecorderSdkModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftAudioRecorderSdkModuleCache</MacAudioRecorderSdkModuleCache>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacAudioRecorderModuleCache);$(MacAudioRecorderSdkModuleCache)" />
+    <Exec Command="/usr/bin/xcrun swiftc -target $(MacSwiftTarget) -module-cache-path &quot;$(MacAudioRecorderModuleCache)&quot; -sdk-module-cache-path &quot;$(MacAudioRecorderSdkModuleCache)&quot; -O -o &quot;$(TargetDir)AnaquelMacAudioRecorder&quot; &quot;$(MSBuildProjectDirectory)/MacAudioRecorder.swift&quot;" />
+  </Target>
+
+  <Target Name="BuildMacThumbnailsHelper" AfterTargets="Build" Inputs="$(MSBuildProjectDirectory)/MacThumbnails.swift;$(MSBuildProjectFullPath)" Outputs="$(TargetDir)AnaquelMacThumbnails" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(TargetDir)" />
+    <PropertyGroup>
+      <MacThumbnailsModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftThumbnailsModuleCache</MacThumbnailsModuleCache>
+      <MacThumbnailsSdkModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftThumbnailsSdkModuleCache</MacThumbnailsSdkModuleCache>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacThumbnailsModuleCache);$(MacThumbnailsSdkModuleCache)" />
+    <Exec Command="/usr/bin/xcrun swiftc -target $(MacSwiftTarget) -module-cache-path &quot;$(MacThumbnailsModuleCache)&quot; -sdk-module-cache-path &quot;$(MacThumbnailsSdkModuleCache)&quot; -O -o &quot;$(TargetDir)AnaquelMacThumbnails&quot; &quot;$(MSBuildProjectDirectory)/MacThumbnails.swift&quot;" />
+  </Target>
+
+  <Target Name="PublishMacThumbnailsHelper" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Copy SourceFiles="$(TargetDir)AnaquelMacThumbnails" DestinationFiles="$(PublishDir)AnaquelMacThumbnails" />
+    <Exec Command="/bin/chmod 755 &quot;$(PublishDir)AnaquelMacThumbnails&quot;" />
+  </Target>
+
+  <Target Name="PublishMacAudioRecorderHelper" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Copy SourceFiles="$(TargetDir)AnaquelMacAudioRecorder" DestinationFiles="$(PublishDir)AnaquelMacAudioRecorder" />
+    <Exec Command="/bin/chmod 755 &quot;$(PublishDir)AnaquelMacAudioRecorder&quot;" />
+  </Target>
+
+  <Target Name="PublishMacSharedFileAccessHelper" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Copy SourceFiles="$(TargetDir)AnaquelMacSharedFileAccess" DestinationFiles="$(PublishDir)AnaquelMacSharedFileAccess" />
+    <Exec Command="/bin/chmod 755 &quot;$(PublishDir)AnaquelMacSharedFileAccess&quot;" />
+  </Target>
+
+  <Target Name="PublishMacTrashHelper" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Copy SourceFiles="$(TargetDir)AnaquelMacTrash" DestinationFiles="$(PublishDir)AnaquelMacTrash" />
+    <Exec Command="/bin/chmod 755 &quot;$(PublishDir)AnaquelMacTrash&quot;" />
+  </Target>
+
+  <Target Name="BuildMacNotificationLibrary" AfterTargets="Build" Inputs="$(MSBuildProjectDirectory)/MacNotification.swift;$(MSBuildProjectFullPath)" Outputs="$(TargetDir)libAnaquelMacNotifications.dylib" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MakeDir Directories="$(TargetDir)" />
+    <PropertyGroup>
+      <MacNotificationSwiftModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftNotificationModuleCache</MacNotificationSwiftModuleCache>
+      <MacNotificationSwiftSdkModuleCache>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/SwiftNotificationSdkModuleCache</MacNotificationSwiftSdkModuleCache>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacNotificationSwiftModuleCache);$(MacNotificationSwiftSdkModuleCache)" />
+    <Exec Command="/usr/bin/xcrun swiftc -target $(MacSwiftTarget) -emit-library -module-cache-path &quot;$(MacNotificationSwiftModuleCache)&quot; -sdk-module-cache-path &quot;$(MacNotificationSwiftSdkModuleCache)&quot; -O -o &quot;$(TargetDir)libAnaquelMacNotifications.dylib&quot; &quot;$(MSBuildProjectDirectory)/MacNotification.swift&quot;" />
+  </Target>
+
+  <Target Name="PublishMacNotificationLibrary" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Copy SourceFiles="$(TargetDir)libAnaquelMacNotifications.dylib" DestinationFiles="$(PublishDir)libAnaquelMacNotifications.dylib" />
+    <Exec Command="/bin/chmod 755 &quot;$(PublishDir)libAnaquelMacNotifications.dylib&quot;" />
+  </Target>
+</Project>

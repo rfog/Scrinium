@@ -1,0 +1,3 @@
+#!/bin/sh
+# Launcher for the published core: same program as «dotnet run», without the SDK or the Debug path
+exec dotnet "$HOME/.local/share/Scrinium/app/scrinium-core.dll" "$@"

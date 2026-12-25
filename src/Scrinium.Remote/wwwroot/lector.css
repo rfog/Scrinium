@@ -1,0 +1,250 @@
+/* The reader of /lector, on top of app.css (its colours, fields and the OLED dark), in the look of the podcasts (3.5.0). Layouts:
+   - a computer (900 px and more, not touch, or touch upright from 1100): places, list and article side by side;
+   - a phone (under 900, and not a tablet as below): one pane at a time, «data-pane» says which;
+   - a tablet upright (700–1099) or a touch screen on its side too small for three (640–1099): places and list together, the article on its own;
+   - a tablet on its side (touch, 760 wide and 560 tall or more): the three, until a place is chosen; then «placesHidden» leaves list and article, which three columns
+     made too narrow (asked by the user on the iPad mini and the Galaxy Fold, 26/11/2026), and «Lugares» brings the places back. */
+:root { --soft:color-mix(in srgb, var(--accent) 12%, transparent); --raised:var(--bg); --shadow:0 8px 28px rgba(17,23,24,.16), 0 1px 3px rgba(17,23,24,.08); --star:#c27c0e; }
+@media (prefers-color-scheme: dark) { :root { --soft:color-mix(in srgb, var(--accent) 20%, transparent); --raised:var(--card); --shadow:0 10px 30px rgba(0,0,0,.6); --star:#e0a53a; } }
+
+html, body { height:100%; overscroll-behavior-x:none; } /* a sideways swipe changes the article, not the page of the browser */
+/* --app-height is measured by lector.js: on a Galaxy Fold on its side 100dvh came out taller than the visible page, with the bar below the edge of the screen */
+body { display:grid; grid-template-columns:210px 340px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); height:var(--app-height, 100dvh); overflow:hidden; }
+aside, #list, #reader, #settings { min-height:0; min-width:0; display:flex; flex-direction:column; }
+#side { background:var(--card); border-right:1px solid var(--line); }
+#list { border-right:1px solid var(--line); gap:0; } /* app.css: «#list» is a grid of cards on the home page */
+#settings { grid-column:2 / 4; overflow:auto; }
+body.inSettings #list, body.inSettings #reader { display:none; }
+
+svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+svg .fill { fill:currentColor; stroke:none; }
+.back { display:inline-flex; align-items:center; gap:2px; min-height:44px; padding:0 6px 0 0; border:0; background:none; color:var(--accent); font-weight:500; text-decoration:none; white-space:nowrap; flex:none; }
+.back svg { width:20px; height:20px; }
+.back:hover { border:0; filter:brightness(1.1); }
+.link { min-height:36px; white-space:nowrap; flex:none; }
+.pill { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--raised); color:var(--fg); font-size:.88rem; font-weight:600; white-space:nowrap; cursor:pointer; }
+.pill svg { width:16px; height:16px; stroke-width:2.2; }
+.switch { appearance:none; -webkit-appearance:none; flex:none; position:relative; width:40px; height:24px; min-height:0; margin:0; padding:0; border:0; border-radius:12px; background:color-mix(in srgb, var(--muted) 45%, var(--bg)); cursor:pointer; transition:background .15s; }
+.switch::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:9px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s; }
+.switch:checked { background:var(--accent); }
+.switch:checked::after { transform:translateX(16px); }
+.phoneOnly { display:none; }
+
+.paneHead { display:flex; align-items:center; gap:8px; min-height:48px; padding:calc(6px + var(--top-inset)) 12px 6px; flex:none; }
+.paneHead strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.paneTitle, #listTitle { margin:0; font-size:1.9rem; line-height:1.1; font-weight:800; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ---- the places ---- */
+#side .paneHead { min-height:40px; padding-bottom:0; }
+#places { overflow:auto; flex:1; display:flex; flex-direction:column; padding:2px 10px calc(14px + env(safe-area-inset-bottom)); }
+#places > * { flex-shrink:0; } /* it scrolls instead: shrunk, the title came out 0 px tall */
+.paneTitle { font-size:1.6rem; margin:2px 6px 12px; }
+#findForm { position:relative; flex:none; margin:0 0 12px; }
+#findForm svg { position:absolute; left:12px; top:50%; width:19px; height:19px; margin-top:-9.5px; color:var(--muted); pointer-events:none; }
+#find { width:100%; min-height:44px; padding:.4em .8em .4em 38px; border-radius:14px; background:var(--raised); font-size:16px; }
+#items .snippet { margin-top:4px; font-size:.86rem; color:var(--muted); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+#items .snippet mark { color:var(--fg); }
+.group { border:1px solid var(--line); border-radius:16px; background:var(--raised); overflow:hidden; flex:none; }
+.group > .place + .place, #folders > * + * { border-top:1px solid var(--line); }
+.place { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; margin:0; border:0; border-radius:0; background:none; color:var(--fg); text-align:left; padding:0 12px; font-weight:500; text-decoration:none; }
+.place span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.place b { font-weight:600; font-size:.82rem; color:var(--muted); flex:none; }
+.place b:empty { display:none; }
+.place b.total { min-width:24px; padding:0 7px; border-radius:999px; background:var(--accent); color:var(--on-accent); font-weight:700; line-height:22px; text-align:center; }
+.place b.warn { color:#c0392b; }
+.place:hover { border:0; background:var(--soft); }
+.place[aria-current="true"] { background:var(--soft); color:var(--accent); font-weight:600; }
+.place[aria-current="true"] b:not(.total) { color:var(--accent); }
+.ico { flex:none; width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; }
+.ico svg { width:17px; height:17px; stroke-width:2; }
+.ico.unread { background:var(--accent); color:var(--on-accent); }
+.ico.fav { background:#c27c0e; }
+.ico.pod { background:#5b4fb3; }
+h3.sub { margin:18px 8px 6px; }
+#folders details > summary { display:flex; align-items:center; cursor:pointer; list-style:none; }
+#folders details > summary::-webkit-details-marker { display:none; }
+#folders details > summary .place { padding-left:2px; font-weight:600; }
+#folders .chevron { flex:none; width:30px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:1.2rem; transition:transform .12s; }
+#folders details[open] > summary .chevron { transform:rotate(90deg); }
+#folders .feeds { padding:0 0 6px; }
+#folders .feeds .place { min-height:40px; padding-left:30px; font-size:.95rem; font-weight:400; }
+#folders > .place { font-size:.95rem; font-weight:400; }
+.initial { flex:none; width:22px; height:22px; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.68rem; font-weight:800; }
+#folders .failed span::after { content:" ⚠"; color:#c0392b; }
+#folders .paused span { color:var(--muted); }
+#folders .paused span::after { content:" \23F8\FE0E"; }
+.tools { margin-top:auto; padding-top:16px; display:grid; gap:8px; }
+.tools .place { min-height:46px; border:1px solid var(--line); border-radius:14px; background:var(--raised); }
+.tools .place svg { width:20px; height:20px; }
+
+/* ---- the list ---- */
+.listHead { flex-direction:column; align-items:stretch; gap:2px; padding-left:16px; padding-right:12px; }
+.headRow { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; min-height:44px; }
+.headRow #toPlaces { margin-right:auto; }
+#listCount { font-size:.88rem; }
+#listCount:empty { display:none; }
+#items { list-style:none; margin:0; padding:4px 8px 12px; overflow:auto; flex:1; min-height:0; }
+#items li { position:relative; padding:11px 12px 12px 28px; border:0; border-radius:14px; background:none; cursor:pointer; } /* app.css gives «#list li» the home page's cards */
+#items li + li { margin-top:2px; }
+#items li:not(.read):not(.empty)::before { content:""; position:absolute; left:11px; top:19px; width:8px; height:8px; border-radius:4px; background:var(--accent); }
+#items li:hover { background:var(--card); }
+#items li.current { background:var(--soft); }
+#items .where { display:flex; align-items:center; gap:5px; font-size:.72rem; color:var(--muted); margin-bottom:3px; }
+#items .where .feed { font-weight:600; letter-spacing:.05em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#items .where .when { flex:none; }
+#items li.current .where .feed { color:var(--accent); }
+#items .star { flex:none; color:var(--star); font-size:.85rem; }
+#items .name { font-weight:600; line-height:1.32; overflow-wrap:anywhere; }
+#items li.read .name { color:var(--muted); font-weight:400; }
+#items .empty { color:var(--muted); cursor:default; padding:2em 1em; text-align:center; }
+#listMsg { padding:0 16px; }
+#more { margin:8px auto 14px; flex:none; border-radius:999px; padding:.45em 1.4em; }
+
+/* ---- the article and its bar ---- */
+#reader { position:relative; }
+#reader > .paneHead { border-bottom:1px solid var(--line); }
+#articleFeed { flex:1; min-width:0; font-size:.88rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#position { flex:none; font-size:.82rem; font-variant-numeric:tabular-nums; }
+#frame { flex:1; min-height:0; width:100%; border:0; background:#fff; }
+#jobMsg { padding:0 14px; margin:6px 0; flex:none; }
+#summaryBox { flex:none; border-bottom:2px solid var(--accent); display:flex; flex-direction:column; align-items:flex-end; }
+#summaryFrame { width:100%; height:45dvh; border:0; background:#fff; }
+/* A video plays above its description or its words, which scroll underneath; on a short screen the player gives way to them */
+#player { flex:none; width:100%; aspect-ratio:16/9; max-height:min(45dvh, calc(var(--app-height, 100dvh) * .45)); background:#000; }
+#player iframe { width:100%; height:100%; border:0; display:block; }
+#empty { flex:1; padding:2em 1.2em; color:var(--muted); text-align:center; margin:0; }
+
+/* A floating card below the article (in the flow, so it never covers the last lines), Siguiente in the accent. As many equal columns as buttons are shown, so Siguiente stays at the right end when a video hides PDF and Traducir */
+#bar { flex:none; align-self:center; width:calc(100% - 20px); max-width:640px; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:2px; margin:6px 10px calc(10px + env(safe-area-inset-bottom));
+  padding:6px; border:1px solid var(--line); border-radius:22px; background:var(--raised); box-shadow:var(--shadow); }
+#bar > * { grid-area:auto; } /* app.css places #prev and #next in the grid of the home page's preview bar, on a phone */
+#bar > button, #menu > summary { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:52px; padding:4px 2px; border:0; border-radius:16px;
+  background:none; color:var(--fg); font-size:.68rem; font-weight:600; white-space:nowrap; }
+#bar > button span, #menu > summary span { overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+#bar > button:not(.primary):hover, #menu > summary:hover { background:var(--card); }
+#bar > button.primary { background:var(--accent); color:var(--on-accent); }
+#bar svg { width:22px; height:22px; stroke-width:1.8; }
+#bar > button.busy { color:var(--accent); }
+#bar > button.busy svg { animation:pulse 1.4s ease-in-out infinite; }
+#bar > button.done:not(.primary) { color:var(--accent); }
+#bar > button.failed { color:#c0392b; }
+@keyframes pulse { 50% { opacity:.3; } }
+@media (prefers-reduced-motion:reduce) { #bar > button.busy svg { animation:none; } }
+#favorite[aria-pressed="true"] { color:var(--star); }
+#favorite[aria-pressed="true"] svg { fill:currentColor; }
+
+/* «Más»: rows with their key on the right; above the bar on a wide screen, a sheet from the bottom on a phone */
+#menu { display:flex; position:relative; }
+#menu > summary { list-style:none; cursor:pointer; width:100%; }
+#menu > summary::-webkit-details-marker { display:none; }
+#menu[open] > summary { background:var(--card); }
+#menuBox { position:absolute; bottom:calc(100% + 14px); right:-60px; z-index:5; width:min(320px, 90vw); display:flex; flex-direction:column; padding:8px 14px; background:var(--raised);
+  border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
+#menuBox > label { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; font-weight:500; border-bottom:1px solid var(--line); }
+#menuBox select { max-width:62%; border-radius:999px; padding:.35em .9em; font-weight:600; color:var(--accent); }
+#menuBox > button, #menuBox > a.button { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:48px; padding:0 2px; border:0; border-radius:0;
+  border-bottom:1px solid var(--line); background:none; color:var(--fg); font-weight:500; text-align:left; }
+#menuBox > :last-child { border-bottom:0; }
+#menuBox > button:hover, #menuBox > a.button:hover { border-color:var(--line); color:var(--accent); }
+#menuBox > [title]::after { content:attr(title); flex:none; min-width:24px; height:24px; padding:0 6px; border-radius:6px; background:var(--card); color:var(--muted); font-size:.75rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center; }
+
+/* ---- settings ---- */
+#settings .paneHead { border-bottom:1px solid var(--line); }
+#settingsBody { padding:0 16px calc(24px + env(safe-area-inset-bottom)); max-width:680px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.row input:not([type=number]):not([type=file]) { flex:1; min-width:150px; }
+.stack { display:grid; gap:8px; }
+#hours { width:5em; }
+.fileInput { display:none; }
+.plain { list-style:none; margin:0; padding:0; }
+#problems li { padding:8px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+#problems small { display:block; color:var(--muted); }
+#workList li { padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+#workList small { display:block; color:var(--muted); }
+#workList small.bad { color:#c0392b; }
+#workList button, #workClear { font-size:.8rem; }
+#organize h4 { margin:1em 0 .2em; display:flex; align-items:center; gap:8px; font-size:.95rem; }
+#organize h4 button { font-size:.8rem; }
+#organize .feedRow { display:block; width:100%; text-align:left; border:0; background:none; padding:.5em .4em; border-bottom:1px solid var(--line); border-radius:0; overflow-wrap:anywhere; }
+#organize .feedRow:hover { background:var(--card); }
+#organize [hidden] { display:none; }
+#feedSearch { width:100%; margin-bottom:6px; }
+dialog { border:1px solid var(--line); border-radius:20px; background:var(--bg); color:var(--fg); width:min(440px, 92vw); box-shadow:var(--shadow); }
+dialog::backdrop { background:rgba(0,0,0,.4); }
+dialog label { display:grid; gap:4px; }
+dialog label.check { display:inline-flex; }
+
+/* ---- a phone: one pane at a time ---- */
+@media (max-width:899px) {
+  body { display:block; }
+  aside, #list, #reader, #settings { height:var(--app-height, 100dvh); display:none; }
+  body[data-pane="side"] #side, body[data-pane="list"] #list, body[data-pane="article"] #reader { display:flex; }
+  body.inSettings #settings { display:flex; }
+  body.inSettings #side, body.inSettings #list, body.inSettings #reader { display:none; }
+  .phoneOnly { display:inline-flex; }
+  #side { background:var(--bg); border-right:0; }
+  .paneTitle { font-size:2.1rem; margin:2px 6px 14px; }
+  #listTitle { font-size:2.1rem; }
+  .tools { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  #settingsBody { max-width:none; }
+  /* «Más» as a sheet from the bottom, over a veil that closes it (lector.js) */
+  #menu[open]::before { content:""; position:fixed; inset:0; z-index:29; background:rgba(0,0,0,.35); }
+  #menuBox { position:fixed; left:0; right:0; bottom:0; z-index:30; width:auto; max-height:80dvh; overflow:auto; border:0; border-radius:24px 24px 0 0;
+    padding:8px 18px calc(18px + env(safe-area-inset-bottom)); }
+  #menuBox::before { content:""; align-self:center; flex:none; width:40px; height:5px; margin:2px 0 8px; border-radius:3px; background:var(--line); }
+}
+
+/* ---- a tablet upright, or a touch screen on its side too narrow for three: places and list together; the article takes the whole screen ---- */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:640px) and (max-width:1099px), (orientation:portrait) and (min-width:700px) and (max-width:1099px) {
+  body { display:grid; grid-template-columns:270px minmax(0, 1fr); }
+  body #side, body #list { display:flex; }
+  body #reader { display:none; }
+  body #toPlaces { display:none; }
+  body #toList { display:inline-flex; }
+  body[data-pane="article"] { grid-template-columns:minmax(0, 1fr); }
+  body[data-pane="article"] #side, body[data-pane="article"] #list { display:none; }
+  body[data-pane="article"] #reader { display:flex; }
+  #side { background:var(--card); border-right:1px solid var(--line); }
+  .tools { grid-template-columns:none; }
+  #settings { grid-column:1 / -1; }
+  body.inSettings { grid-template-columns:minmax(0, 1fr); }
+  body.inSettings #side, body.inSettings #list, body.inSettings #reader { display:none; }
+  body.inSettings #settings { display:flex; }
+  /* the sheet of «Más» stays a sheet: the article is on its own here */
+}
+
+/* ---- a nearly square tablet on its side (a Galaxy Fold opened, 3.1.2): tall enough to read and wide enough for three narrower panes, as an iPad mini.
+   The height keeps phones on their side (under 500 px tall) with two panes ---- */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:760px) and (max-width:1099px) and (min-height:560px) {
+  body, body[data-pane="article"] { display:grid; grid-template-columns:minmax(150px, 20%) minmax(230px, 31%) minmax(0, 1fr); }
+  body #side, body #list, body #reader, body[data-pane="article"] #side, body[data-pane="article"] #list { display:flex; }
+  body #toPlaces, body #toList, .phoneOnly { display:none; }
+  #settings { grid-column:2 / 4; }
+  body.inSettings { grid-template-columns:minmax(150px, 20%) minmax(0, 1fr); }
+  body.inSettings #side { display:flex; }
+  body.inSettings #list, body.inSettings #reader { display:none; }
+  body.inSettings #settings { display:flex; grid-column:2 / 3; }
+  #menu[open]::before { content:none; }
+  #menuBox { position:absolute; left:auto; right:-60px; bottom:calc(100% + 14px); width:min(320px, 90vw); border:1px solid var(--line); border-radius:20px; padding:8px 14px; }
+  #menuBox::before { content:none; }
+}
+
+/* ---- any tablet on its side, once a place is chosen: list and article, the places one tap away ---- */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:760px) and (min-height:560px) {
+  body.placesHidden:not(.inSettings), body.placesHidden[data-pane="article"]:not(.inSettings) { grid-template-columns:minmax(280px, 36%) minmax(0, 1fr); }
+  body.placesHidden:not(.inSettings) #side { display:none; }
+  body.placesHidden:not(.inSettings) #toPlaces { display:inline-flex; }
+}
+
+/* ---- little height, as a phone on its side: what surrounds the article gets thinner, with each label beside its icon ---- */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) {
+  .paneHead { min-height:38px; padding-top:calc(2px + var(--top-inset)); padding-bottom:2px; }
+  #listTitle, .paneTitle { font-size:1.4rem; }
+  #bar { max-width:none; margin-top:4px; margin-bottom:calc(4px + env(safe-area-inset-bottom)); padding:3px; border-radius:16px; }
+  #bar > button, #menu > summary { flex-direction:row; gap:5px; min-height:38px; font-size:.75rem; }
+  #bar svg { width:19px; height:19px; }
+  #menuBox { max-height:calc(var(--app-height, 100dvh) - 64px); overflow:auto; }
+}
+/* Until the article loads, the frame shows its own background: black in dark mode, not a white flash */
+@media (prefers-color-scheme: dark) { #frame, #summaryFrame { background:#000; } }

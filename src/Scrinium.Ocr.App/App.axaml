@@ -1,0 +1,124 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Scrinium.Ocr.App.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="DeskBrush" Color="#E4E7EA" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#FAFBFC" />
+          <SolidColorBrush x:Key="LineBrush" Color="#D3D8DD" />
+          <SolidColorBrush x:Key="SoftTextBrush" Color="#5A6672" />
+          <SolidColorBrush x:Key="WarnBrush" Color="#A8480F" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="DeskBrush" Color="#15181B" />
+          <SolidColorBrush x:Key="PanelBrush" Color="#202428" />
+          <SolidColorBrush x:Key="LineBrush" Color="#363C42" />
+          <SolidColorBrush x:Key="SoftTextBrush" Color="#A3AEB8" />
+          <SolidColorBrush x:Key="WarnBrush" Color="#F0A070" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <!-- Material Design Icons: rotate-right, lock and lock-open -->
+      <StreamGeometry x:Key="TurnIcon">M16.89,15.5L18.31,16.89C19.21,15.73 19.76,14.39 19.93,13H17.91C17.77,13.87 17.43,14.72 16.89,15.5M13,17.9V19.92C14.39,19.75 15.74,19.21 16.9,18.31L15.46,16.87C14.71,17.41 13.87,17.76 13,17.9M19.93,11C19.76,9.61 19.21,8.27 18.31,7.11L16.89,8.53C17.43,9.28 17.77,10.13 17.91,11M15.55,5.55L11,1V4.07C7.06,4.56 4,7.92 4,12C4,16.08 7.05,19.44 11,19.93V17.91C8.16,17.43 6,14.97 6,12C6,9.03 8.16,6.57 11,6.09V10L15.55,5.55Z</StreamGeometry>
+      <StreamGeometry x:Key="LockIcon">M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z</StreamGeometry>
+      <StreamGeometry x:Key="UnlockIcon">M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10A2,2 0 0,1 6,8H15V6A3,3 0 0,0 12,3A3,3 0 0,0 9,6H7A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17Z</StreamGeometry>
+      <!-- And chevron-right -->
+      <StreamGeometry x:Key="FoldIcon">M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z</StreamGeometry>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#26547C" />
+        <ColorPaletteResources x:Key="Dark" Accent="#5E97C6" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector="TextBlock.soft">
+      <Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button, DropDownButton, ToggleButton, ComboBox, TextBox">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="RadioButton.seg">
+      <Setter Property="Theme" Value="{StaticResource {x:Type ToggleButton}}" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.turn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="5" />
+    </Style>
+    <Style Selector="Button.turn PathIcon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+    </Style>
+    <!-- The groups of settings: a line that opens and closes what is below it -->
+    <Style Selector="StackPanel.folded">
+      <Setter Property="Margin" Value="16,2,16,14" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="ToggleButton.fold">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,9,16,9" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="ToggleButton.fold /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:checked:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:disabled /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:checked:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.fold:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.fold:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DeskBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.fold PathIcon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="ToggleButton.fold:checked PathIcon">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <Style Selector="Grid.choice > TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Grid.choice > ComboBox">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,3,0,4" />
+    </Style>
+    <Style Selector="Grid.choice > TextBox">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,5" />
+    </Style>
+    <!-- For a type or some pages: what is as in the document, and what was chosen for them -->
+    <Style Selector="Grid.taken > ComboBox">
+      <Setter Property="Foreground" Value="{DynamicResource SoftTextBrush}" />
+    </Style>
+    <Style Selector="Grid.own > TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.own > ComboBox">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- One below another: under the pointer, the hint of each would cover the next one, and take its clicks -->
+    <Style Selector="Border#SettingsPanel :is(Control)">
+      <Setter Property="ToolTip.Placement" Value="LeftEdgeAlignedTop" />
+      <Setter Property="ToolTip.HorizontalOffset" Value="-8" />
+      <Setter Property="ToolTip.VerticalOffset" Value="0" />
+    </Style>
+    <Style Selector="Border.found">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+    </Style>
+  </Application.Styles>
+</Application>

@@ -1,0 +1,9 @@
+/* The pdf.js viewer in Anaquel's web interface only reads: no opening other files, no editing tools (the document is not saved back) */
+#secondaryOpenFile, #editorModeButtons, #editorModeSeparator { display: none !important; }
+
+/* Opened from an app installed on the home screen, the viewer is in it too, and iOS and iPadOS 26 blur the top of it (see --top-inset in app.css): a band of the
+   toolbar's colour covers the top edge, at least 40 px or the safe area if bigger, and the whole viewer starts below it. In a browser tab nothing changes */
+@media (display-mode: standalone) {
+  html:not(.scriniumFramed) #outerContainer { position: fixed; inset: max(env(safe-area-inset-top, 0px), 40px) 0 0 0; width: auto; height: auto; }
+  html:not(.scriniumFramed)::after { content: ""; position: fixed; z-index: 100002; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top, 0px), 40px); background: var(--toolbar-bg-color); pointer-events: none; }
+}

@@ -1,0 +1,45 @@
+# Maintainer: rfog
+# Local package of Scrinium for Arch: builds the working tree this file lives in (Linux/packaging), no download.
+#   cd Linux/packaging && makepkg -si
+pkgname=scrinium
+# The number of commits gives each build of a newer tree a higher version, so pacman sees it as an update
+pkgver=0.1.$(git -C "$startdir/../.." rev-list --count HEAD 2>/dev/null || echo 0)
+pkgrel=1
+pkgdesc='Gestor de documentos indexados (clon de DEVONthink) para KDE: núcleo .NET y interfaz Qt6/KF6'
+arch=('x86_64')
+url='https://github.com/rfog/Scrinium'
+license=('GPL-3.0-or-later')
+depends=('dotnet-runtime-10.0' 'qt6-base' 'qt6-webengine' 'qt6-multimedia' 'kio' 'kparts' 'kxmlgui' 'kcoreaddons' 'ki18n' 'kglobalaccel' 'okular')
+makedepends=('dotnet-sdk-10.0' 'cmake' 'ninja')
+optdepends=('rclone: carpetas de Drive en local (offline), si no usas otro cliente de sincronización'
+            'tesseract: OCR de PDF escaneados' 'tesseract-data-spa: OCR en español' 'tesseract-data-eng: OCR en inglés' 'poppler: pdftoppm para el OCR'
+            'imagemagick: carpetas de páginas escaneadas a un PDF (enderezar y comprimir)'
+            'libreoffice-fresh: leer .doc, .xls y .ppt' 'calibre: abrir libros con ebook-viewer y convertir a ePub'
+            'chromium: PDF desde HTML (o microsoft-edge / google-chrome)'
+            'ffmpeg: procesado de audio' 'libsecret: claves de IA en el llavero (secret-tool)'
+            'spectacle: captura de pantalla por región' 'xclip: texto seleccionado en X11')
+options=('!strip' '!debug')
+
+_root="$startdir/../.."
+
+build() {
+    cd "$_root/Linux"
+    dotnet publish src/Anaquel.Core.Cli -c Release -o "$srcdir/core" --nologo
+    cmake -S shell -B "$srcdir/shell-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "$srcdir/shell-build"
+}
+
+package() {
+    install -d "$pkgdir/usr/lib/scrinium"
+    cp -a "$srcdir/core/." "$pkgdir/usr/lib/scrinium/"
+    install -d "$pkgdir/usr/bin"
+    printf '#!/bin/sh\nexec dotnet /usr/lib/scrinium/scrinium-core.dll "$@"\n' > "$pkgdir/usr/bin/scrinium-core"
+    chmod 755 "$pkgdir/usr/bin/scrinium-core"
+    DESTDIR="$pkgdir" cmake --install "$srcdir/shell-build"
+
+    # User services of the core, pointing at the packaged launcher
+    for unit in scrinium-monitor.service scrinium-offline.service scrinium-offline.timer scrinium-pairs.service scrinium-web.service; do
+        install -Dm644 "$_root/Linux/integration/$unit" "$pkgdir/usr/lib/systemd/user/$unit"
+        sed -i 's|%h/.local/bin/scrinium-core|/usr/bin/scrinium-core|' "$pkgdir/usr/lib/systemd/user/$unit"
+    done
+}

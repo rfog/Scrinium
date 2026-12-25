@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Company>rfog</Company>
+    <Product>Scrinium</Product>
+    <Version>0.25.0</Version>
+  </PropertyGroup>
+</Project>

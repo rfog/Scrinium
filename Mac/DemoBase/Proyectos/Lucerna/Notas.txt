@@ -1,0 +1,7 @@
+ANAQUELMAC DEMO
+
+Proyecto: Lucerna
+Estado: demostración
+Etiqueta de búsqueda: lucerna
+
+Este archivo es contenido sintético para comprobar extracción y vista previa.

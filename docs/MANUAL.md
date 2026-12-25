@@ -2,7 +2,7 @@
 
 Scrinium es un gestor de documentos para Windows en el que **tus ficheros siguen siendo ficheros normales** en tus carpetas. Lo que añade es una forma rápida de **recibir, buscar, archivar y trabajar** con ellos. Este manual explica todo lo que hace, sin tecnicismos. Si te pierdes, empieza por «Un día normal» y luego busca lo que necesites en el índice.
 
-> Este manual se actualiza con cada cambio del programa. Versión descrita: **3.31.0**.
+> Este manual se actualiza con cada cambio del programa. Versión descrita: **3.31.1**.
 
 ## Índice
 1. [Conceptos básicos](#1-conceptos-básicos)

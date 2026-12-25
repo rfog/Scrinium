@@ -9,7 +9,7 @@
     <RootNamespace>Anaquel</RootNamespace>
     <AssemblyName>Scrinium</AssemblyName>
     <StartupObject>Anaquel.Program</StartupObject>
-    <Version>3.31.0</Version>
+    <Version>3.31.1</Version>
     <Product>Scrinium</Product>
     <Description>Gestor personal de documentos: Inbox, bases, búsqueda, feeds y audio</Description>
     <ApplicationIcon>..\..\assets\Anaquel.ico</ApplicationIcon>

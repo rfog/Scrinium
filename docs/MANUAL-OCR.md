@@ -2,7 +2,7 @@
 
 Convierte un escaneado, o unas fotos de páginas, en un **PDF con texto que se puede buscar y copiar**, casi siempre mucho más pequeño. El original no se toca nunca: siempre se guarda un PDF nuevo. El nombre es provisional.
 
-> Versión descrita: **0.10.1**.
+> Versión descrita: **0.10.2**.
 
 ## Lo básico
 1. **Abre** un PDF, varias imágenes, una carpeta de imágenes o un [fichero comprimido con ellas](#abrir-un-fichero-comprimido) (botón **Abrir**, o arrastrando a la ventana). Las imágenes van por orden de nombre y serán las páginas de un único PDF. También puedes abrirlo desde Scrinium: botón derecho en el fichero ▸ **Abrir en Pedefinator**. En el Mac, si ya tenías otro documento, se abre en la misma ventana, y lo hecho con el anterior queda guardado; si Pedefinator está ocupado, te avisa y no lo abre.

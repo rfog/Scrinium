@@ -121,6 +121,8 @@ namespace Scrinium.Ocr
             public bool Clear => Score >= ConfidentWords * 2 && Score >= Words * 0.2;
             /// <summary>Tokens that look like words of a written language (letters only, a natural share of vowels).</summary>
             public int Readable;
+            /// <summary>Of the same page the same way round, read at another size: not just a few words more, which is what the size changes.</summary>
+            public bool SeesMuchMoreThan(Scored other) => Readable >= 3 && Readable >= other.Readable * 2 + 2;
             public OcrResult Result;
             public int PixelWidth;
             public KeyValuePair<OcrLanguage, OcrEngine>? Engine;
@@ -174,19 +176,31 @@ namespace Scrinium.Ocr
                 if (hinted.Score >= ConfidentWords && hinted.Score > first.Score * 2 + 4) return new Upright { Read = hinted, Rotation = hint };
             }
 
+            // The other turns are read in a smaller copy, so this one too: at full size Windows sometimes sees nothing where the small one reads well (a white
+            // caption over a photo), and the noise of the page upside down would win against no words at all.
+            var small = Math.Max(source.Width, source.Height) > probing ? await ScoreAsync(source, 0, probing, engines, null, ct).ConfigureAwait(false) : first;
+            double best = Math.Max(first.Score, small.Score);
+            var bestReadable = Math.Max(first.Readable, small.Readable);
+            if (small.SeesMuchMoreThan(first)) first = small;
+            if (best >= ConfidentWords) return new Upright { Read = first };
+
             var rotation = 0;
-            var best = first.Score;
-            var bestReadable = first.Readable;
+            Scored turned = null;
             foreach (var turn in new[] { 1, 3, 2 }) // 90° clockwise, 90° counter-clockwise, upside down
             {
                 var probe = await ScoreAsync(source, turn, probing, engines, null, ct).ConfigureAwait(false);
                 // Clearly better and really readable, not just different noise: a blank or photo-only page stays as it was.
-                // A page with a few lines (a title, a dedication) has too few common words, so word-shaped tokens decide there.
+                // A page with a few lines (a title, a dedication) has too few common words, so word-shaped tokens decide there; fewer are enough for writing against noise.
                 var byCommonWords = probe.Score >= ConfidentWords / 2 && probe.Score > best * 2 + 4;
-                var byShape = probe.Readable >= 3 && probe.Readable >= bestReadable * 2 + 2 && probe.Score >= best;
-                if (byCommonWords || byShape) { best = Math.Max(best, probe.Score); bestReadable = Math.Max(bestReadable, probe.Readable); rotation = turn; }
+                var byShape = probe.Readable >= 3 && probe.Readable >= (probe.Score > 0 && best == 0 ? bestReadable + 3 : bestReadable * 2 + 2) && probe.Score >= best;
+                // Of those that would do, the best: noise can be good enough against a page that gave nothing
+                if ((byCommonWords || byShape) && (turned == null || probe.Score + probe.Readable > turned.Score + turned.Readable)) { rotation = turn; turned = probe; }
             }
-            if (rotation != 0) first = await ScoreAsync(source, rotation, most, engines, null, ct).ConfigureAwait(false);
+            if (rotation != 0)
+            {
+                first = await ScoreAsync(source, rotation, most, engines, null, ct).ConfigureAwait(false);
+                if (turned.SeesMuchMoreThan(first)) first = turned;
+            }
             return new Upright { Read = first, Rotation = rotation };
         }
 
